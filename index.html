@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7C3AED">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="M-Radar - Application de mobilité urbaine pour Libreville, Gabon. Signalez les incidents de trafic en temps réel.">
+<title>M-Radar — Mobilité Urbaine · Libreville</title>
+
+<!-- Preconnect -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* ═══════════════════════════════════════════
+   M-RADAR v2.1.0 - STYLES PRODUCTION
+   Libreville, Gabon
+═════════════════════════════════════════ */
+:root{
+  --p:#7C3AED;--pl:#6D28D9;--pg:rgba(124,58,237,.1);--pgl:rgba(124,58,237,.06);
+  --bg:#F5F7FA;--s1:#FFFFFF;--s2:#EEF2F8;--s3:#E4E9F2;
+  --bd:#DDE3EE;--bds:#C8D0E0;
+  --tx:#1A1F2E;--ts:#4A5568;--tm:#718096;--td:#A0AEC0;
+  --ok:#059669;--ok2:rgba(5,150,105,.1);
+  --er:#DC2626;--er2:rgba(220,38,38,.1);
+  --wa:#D97706;--wa2:rgba(217,119,6,.1);
+  --in:#2563EB;--in2:rgba(37,99,235,.1);
+  --sh0:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --sh1:0 4px 16px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.06);
+  --sh2:0 12px 36px rgba(0,0,0,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:'Sora',sans-serif}
+body{position:fixed;inset:0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .28s,transform .28s}
+.screen.off{opacity:0;pointer-events:none;transform:translateY(8px)}
+.panel{position:absolute;inset:0;z-index:800;display:flex;flex-direction:column;background:var(--bg);transition:transform .36s cubic-bezier(.4,0,.2,1)}
+.panel.off{transform:translateX(100%);pointer-events:none}
+.tab{display:none;flex:1;overflow:hidden;flex-direction:column}.tab.on{display:flex}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:18px;box-shadow:var(--sh0)}
+.topbar{background:var(--s1);border-bottom:1px solid var(--bd);box-shadow:var(--sh0);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+
+/* Leaflet Overrides */
+.leaflet-container{background:#e8edf5!important;font-family:'Sora',sans-serif}
+.leaflet-popup-content-wrapper{background:#fff!important;border:1px solid var(--bd)!important;border-radius:18px!important;box-shadow:var(--sh2)!important;color:var(--tx)!important}
+.leaflet-popup-content{margin:0!important;padding:0!important}
+.leaflet-popup-tip-container{display:none!important}
+.leaflet-popup-close-button{color:var(--tm)!important;font-size:18px!important;top:10px!important;right:12px!important}
+.leaflet-control-zoom{border:1px solid var(--bds)!important;border-radius:12px!important;overflow:hidden;box-shadow:var(--sh1)!important}
+.leaflet-control-zoom a{background:#fff!important;color:var(--p)!important;border:none!important;border-bottom:1px solid var(--bd)!important;font-weight:700;font-size:16px!important}
+.leaflet-control-zoom a:last-child{border-bottom:none!important}
+.leaflet-control-attribution{background:rgba(255,255,255,.85)!important;color:var(--td)!important;font-size:9px!important}
+
+/* Cluster Custom */
+.marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background:rgba(124,58,237,.18)!important}
+.marker-cluster-small div,.marker-cluster-medium div,.marker-cluster-large div{background:var(--p)!important;color:#fff!important;font-family:'Sora',sans-serif!important;font-weight:700!important;font-size:12px!important}
+
+/* Inputs */
+.inp{background:var(--s1);border:1.5px solid var(--bd);color:var(--tx);border-radius:13px;padding:12px 15px;width:100%;outline:none;font-family:'Sora',sans-serif;font-size:14px;transition:border-color .2s,box-shadow .2s}
+.inp:focus{border-color:var(--p);box-shadow:0 0 0 3px var(--pg)}
+.inp::placeholder{color:var(--td)}
+textarea.inp{resize:none}
+
+/* Buttons */
+.btn{background:linear-gradient(135deg,var(--p),#8B5CF6);color:#fff;border-radius:13px;padding:13px 20px;font-weight:600;font-size:15px;border:none;cursor:pointer;width:100%;font-family:'Sora',sans-serif;box-shadow:0 4px 14px rgba(124,58,237,.32);transition:all .2s;text-align:center;display:block}
+.btn:hover{opacity:.92;transform:translateY(-1px)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-o{background:transparent;border:1.5px solid rgba(124,58,237,.4);color:var(--p);border-radius:13px;padding:12px 20px;font-weight:600;font-size:14px;cursor:pointer;width:100%;font-family:'Sora',sans-serif;transition:all .2s;text-align:center;display:block}
+.btn-o:hover{background:var(--pg)}
+.btn-g{background:rgba(5,150,105,.1);border:1.5px solid rgba(5,150,105,.35);color:#065F46;border-radius:11px;padding:9px 16px;font-size:13px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;transition:all .2s;white-space:nowrap}
+.btn-g:hover{background:rgba(5,150,105,.18)}.btn-g:disabled{opacity:.4;cursor:default}
+.btn-r{background:rgba(220,38,38,.08);border:1.5px solid rgba(220,38,38,.3);color:#991B1B;border-radius:11px;padding:9px 16px;font-size:13px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;transition:all .2s}
+.btn-r:hover{background:rgba(220,38,38,.14)}
+
+/* Navigation */
+.nav-btn{transition:all .2s;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 0;border:none;background:transparent;cursor:pointer}
+.nav-btn.on svg{stroke:var(--p)}.nav-btn.on span{color:var(--p);font-weight:600}
+.nav-btn:not(.on) svg{stroke:var(--td)}.nav-btn:not(.on) span{color:var(--td)}
+
+/* FABs */
+.fab{position:absolute;z-index:500;display:flex;align-items:center;justify-content:center;border-radius:50%;border:none;cursor:pointer;transition:all .22s}
+.fab:hover{transform:scale(1.08)}.fab:active{transform:scale(.94)}
+.fab.tracking{animation:pulse-loc 2s infinite}
+
+/* Badges */
+.bdg{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:600}
+.bdg-ok{background:rgba(5,150,105,.1);color:#065F46;border:1.5px solid rgba(5,150,105,.3)}
+.bdg-fr{background:rgba(37,99,235,.1);color:#1E40AF;border:1.5px solid rgba(37,99,235,.3)}
+.bdg-wt{background:rgba(217,119,6,.1);color:#92400E;border:1.5px solid rgba(217,119,6,.3)}
+.bdg-ex{background:rgba(220,38,38,.1);color:#991B1B;border:1.5px solid rgba(220,38,38,.3)}
+.bdg-in{background:rgba(100,116,139,.1);color:#475569;border:1.5px solid rgba(100,116,139,.25)}
+.bdg-adm{background:rgba(124,58,237,.1);color:#5B21B6;border:1.5px solid rgba(124,58,237,.3)}
+
+/* Toasts */
+.toast{max-width:340px;width:calc(100vw - 40px);animation:tIn .32s cubic-bezier(.4,0,.2,1)}
+@keyframes tIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes tOut{to{opacity:0;transform:translateY(-10px) scale(.95)}}
+.toast.out{animation:tOut .28s ease forwards}
+
+/* Modals */
+.mbd{position:fixed;inset:0;background:rgba(26,31,46,.45);backdrop-filter:blur(5px);z-index:600;display:flex;align-items:flex-end;justify-content:center;transition:opacity .28s}
+.mbd.off{opacity:0;pointer-events:none}
+.msh{background:var(--s1);border-radius:22px 22px 0 0;border:1px solid var(--bd);border-bottom:none;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;transform:translateY(0);transition:transform .36s cubic-bezier(.4,0,.2,1);box-shadow:0 -8px 40px rgba(0,0,0,.12)}
+.mbd.off .msh{transform:translateY(110%)}
+.mhandle{width:40px;height:4px;border-radius:2px;background:var(--s3);margin:0 auto 16px}
+
+/* Categories */
+.cat-btn{border:2px solid var(--bd);border-radius:13px;padding:10px 6px;text-align:center;cursor:pointer;transition:all .18s;background:var(--bg);color:var(--tx)}
+.cat-btn:hover{border-color:var(--p);background:var(--pgl);transform:scale(1.03)}
+.cat-btn.on{border-color:var(--p);background:var(--pg);box-shadow:0 0 0 1px var(--p)}
+
+/* Severity */
+.sev-btn{border-radius:11px;padding:9px 0;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;border:2px solid transparent;font-family:'Sora',sans-serif;flex:1}
+
+/* Chat */
+.msg-u{background:linear-gradient(135deg,var(--p),#8B5CF6);border-radius:18px 18px 4px 18px}
+.msg-a{background:var(--s2);border:1px solid var(--bd);border-radius:18px 18px 18px 4px}
+
+/* Admin */
+.adm-tile{background:var(--s1);border:1.5px solid var(--bd);border-radius:14px;padding:13px;transition:border-color .2s;word-break:break-all}
+.adm-tile:hover{border-color:rgba(124,58,237,.35)}
+
+/* Crosshair */
+#crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;pointer-events:none;width:40px;height:40px}
+#crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(124,58,237,.8)}
+#crosshair::before{width:2px;height:36px;top:-18px;left:-1px}
+#crosshair::after{width:36px;height:2px;left:-18px;top:-1px}
+#placement-banner{position:absolute;top:68px;left:50%;transform:translateX(-50%);z-index:400;white-space:nowrap}
+#map-legend{position:absolute;bottom:88px;left:12px;z-index:400}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--bds);border-radius:4px}
+
+/* Animations */
+@keyframes pulse{0%{transform:scale(.8);opacity:.5}100%{transform:scale(2.4);opacity:0}}
+@keyframes pulse-loc{0%{box-shadow:0 0 0 0 rgba(37,99,235,.6)}70%{box-shadow:0 0 0 18px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
+
+/* Onboarding */
+.ob-slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px;transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .4s;text-align:center}
+.ob-slide.prev{transform:translateX(-100%);opacity:0;pointer-events:none}
+.ob-slide.next{transform:translateX(100%);opacity:0;pointer-events:none}
+
+/* Notification Badge */
+.notif-badge{position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:var(--er);border-radius:50%;border:2px solid var(--bg)}
+
+/* Auth Pill */
+.auth-pill{display:flex;gap:4px;padding:4px;background:var(--s2);border:1px solid var(--bd);border-radius:14px;margin-bottom:22px}
+.auth-pill button{flex:1;padding:10px 8px;border-radius:10px;font-size:13px;border:none;cursor:pointer;font-family:'Sora',sans-serif;transition:all .2s;background:transparent;color:var(--tm);font-weight:500}
+.auth-pill button.active{background:var(--p);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(124,58,237,.3)}
+
+/* Safe Area Mobile */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  nav { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* Loading spinner */
+.spinner{width:24px;height:24px;border:3px solid var(--bd);border-top-color:var(--p);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Hide splash setup for production */
+#s-setup{display:none!important}
+</style>
+</head>
+<body>
+<div id="app" style="position:relative;width:100vw;height:100dvh;overflow:hidden">
+
+<!-- ════ SPLASH SCREEN ════ -->
+<div id="s-splash" class="screen" style="background:linear-gradient(160deg,#f0edfb 0%,#F5F7FA 55%,#e8f0fe 100%);align-items:center;justify-content:center">
+  <div style="position:absolute;width:160px;height:160px;border-radius:50%;border:2px solid rgba(124,58,237,.2);animation:pulse 2.4s ease-out infinite"></div>
+  <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px">
+    <div style="width:88px;height:88px;border-radius:24px;background:#fff;box-shadow:0 8px 32px rgba(124,58,237,.22);display:flex;align-items:center;justify-content:center;font-size:42px">📡</div>
+    <h1 style="font-family:'Space Mono',monospace;font-size:34px;font-weight:900;color:var(--p);letter-spacing:-.02em">M-RADAR</h1>
+    <p style="font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--tm);font-family:'Space Mono',monospace">Mobilité Urbaine · Libreville</p>
+  </div>
+  <div style="margin-top:52px;width:220px">
+    <div style="height:3px;background:var(--s3);border-radius:3px;overflow:hidden"><div id="splash-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--p),#8B5CF6);border-radius:3px;transition:width .15s linear"></div></div>
+    <p id="splash-msg" style="font-size:12px;text-align:center;margin-top:10px;color:var(--td)">Connexion...</p>
+  </div>
+  <p style="position:absolute;bottom:24px;font-size:11px;color:var(--td);font-family:'Space Mono',monospace">v2.1.0 · Libreville 🇬🇦</p>
+</div>
+
+<!-- ════ ONBOARDING ════ -->
+<div id="s-onboarding" class="screen off" style="background:linear-gradient(160deg,#f0edfb,#F5F7FA 55%,#e8f0fe);overflow:hidden">
+  <button onclick="finishOnboarding()" style="position:absolute;top:20px;right:20px;z-index:10;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--ts);cursor:pointer;font-family:'Sora',sans-serif">Passer</button>
+  <div style="position:relative;flex:1;overflow:hidden;width:100%">
+    <div id="ob-s1" class="ob-slide">
+      <div style="width:120px;height:120px;border-radius:32px;background:#fff;box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center;margin-bottom:28px">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="28" fill="rgba(124,58,237,.1)" stroke="rgba(124,58,237,.3)" stroke-width="2"/>
+          <circle cx="32" cy="32" r="18" fill="rgba(124,58,237,.15)" stroke="rgba(124,58,237,.4)" stroke-width="1.5"/>
+          <circle cx="32" cy="32" r="6" fill="#7C3AED"/>
+          <circle cx="32" cy="14" r="3" fill="#EF4444"/><circle cx="46" cy="22" r="2.5" fill="#F97316"/><circle cx="18" cy="40" r="3" fill="#2563EB"/>
+        </svg>
+      </div>
+      <h2 style="font-size:24px;font-weight:800;color:var(--tx);margin-bottom:12px;line-height:1.2">Carte en temps réel</h2>
+      <p style="font-size:15px;color:var(--ts);line-height:1.65;max-width:280px">Visualisez tous les incidents de trafic signalés autour de vous à Libreville</p>
+    </div>
+    <div id="ob-s2" class="ob-slide next">
+      <div style="width:120px;height:120px;border-radius:32px;background:#fff;box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center;margin-bottom:28px">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <rect x="12" y="8" width="40" height="48" rx="8" fill="rgba(124,58,237,.1)" stroke="rgba(124,58,237,.3)" stroke-width="2"/>
+          <path d="M20 28h8m-8 8h14m-14 8h20" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="46" cy="18" r="10" fill="#EF4444"/><path d="M46 14v5m0 3v.5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2 style="font-size:24px;font-weight:800;color:var(--tx);margin-bottom:12px;line-height:1.2">Signalez et confirmez</h2>
+      <p style="font-size:15px;color:var(--ts);line-height:1.65;max-width:280px">Alertez la communauté en un tap. Chaque confirmation étend la durée de l'alerte de +1h</p>
+    </div>
+    <div id="ob-s3" class="ob-slide next">
+      <div style="width:120px;height:120px;border-radius:32px;background:#fff;box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center;margin-bottom:28px">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="26" fill="rgba(5,150,105,.1)" stroke="rgba(5,150,105,.3)" stroke-width="2"/>
+          <path d="M22 32h20M32 22v20" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2 style="font-size:24px;font-weight:800;color:var(--tx);margin-bottom:12px;line-height:1.2">30 jours offerts</h2>
+      <p style="font-size:15px;color:var(--ts);line-height:1.65;max-width:280px">Profitez de toutes les fonctionnalités gratuitement. Puis seulement <strong>10 000 XAF / mois</strong></p>
+    </div>
+  </div>
+  <div style="flex-shrink:0;padding:20px 28px 36px;display:flex;flex-direction:column;align-items:center;gap:20px">
+    <div style="display:flex;gap:8px">
+      <div id="ob-d1" style="width:24px;height:6px;border-radius:3px;background:var(--p);transition:all .3s"></div>
+      <div id="ob-d2" style="width:8px;height:6px;border-radius:3px;background:var(--bd);transition:all .3s"></div>
+      <div id="ob-d3" style="width:8px;height:6px;border-radius:3px;background:var(--bd);transition:all .3s"></div>
+    </div>
+    <button id="ob-next-btn" onclick="obNext()" class="btn" style="max-width:280px">Suivant →</button>
+  </div>
+</div>
+
+<!-- ════ AUTH SCREEN ════ -->
+<div id="s-auth" class="screen off" style="background:linear-gradient(160deg,#f0edfb 0%,#F5F7FA 55%,#e8f0fe 100%)">
+  <div style="display:flex;flex-direction:column;align-items:center;padding:48px 24px 20px">
+    <div id="auth-logo" onclick="handleLogoTap()" style="width:78px;height:78px;border-radius:22px;background:#fff;box-shadow:0 8px 32px rgba(124,58,237,.2);display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:16px;cursor:pointer;user-select:none">📡</div>
+    <h1 style="font-family:'Space Mono',monospace;font-size:26px;font-weight:900;color:var(--p)">M-Radar</h1>
+    <p style="font-size:13px;margin-top:5px;color:var(--ts)">Mobilité Urbaine · Libreville 🇬🇦</p>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:0 24px 36px">
+    <div class="auth-pill">
+      <button id="ap1" class="active" onclick="switchAuthTab('login')">Connexion</button>
+      <button id="ap2" onclick="switchAuthTab('register')">Inscription</button>
+      <button id="ap3" onclick="switchAuthTab('guest')">Invité</button>
+    </div>
+    
+    <div id="auth-login">
+      <div style="margin-bottom:14px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Numéro de téléphone</label>
+        <div style="display:flex;gap:8px">
+          <div style="padding:12px 14px;background:var(--s2);border:1.5px solid var(--bd);border-radius:13px;font-size:14px;font-weight:600;color:var(--ts);white-space:nowrap">🇬🇦 +241</div>
+          <input id="a-phone" type="tel" placeholder="07 XX XX XX" class="inp" style="flex:1">
+        </div>
+      </div>
+      <div style="margin-bottom:22px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Mot de passe</label><input id="a-pass" type="password" placeholder="••••••••" class="inp" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn" onclick="doLogin()" style="margin-bottom:10px">Se connecter</button>
+      <p id="auth-error" style="display:none;font-size:13px;color:var(--er);text-align:center;margin-top:10px;padding:10px;background:var(--er2);border-radius:10px;font-weight:500"></p>
+    </div>
+
+    <div id="auth-register" style="display:none">
+      <div style="margin-bottom:14px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Nom complet</label><input id="r-name" type="text" placeholder="Ex: Jean Ndong" class="inp"></div>
+      <div style="margin-bottom:14px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Numéro de téléphone</label>
+        <div style="display:flex;gap:8px">
+          <div style="padding:12px 14px;background:var(--s2);border:1.5px solid var(--bd);border-radius:13px;font-size:14px;font-weight:600;color:var(--ts);white-space:nowrap">🇬🇦 +241</div>
+          <input id="r-phone" type="tel" placeholder="07 XX XX XX" class="inp" style="flex:1">
+        </div>
+      </div>
+      <div style="margin-bottom:22px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Mot de passe</label><input id="r-pass" type="password" placeholder="Créez un mot de passe" class="inp"></div>
+      <button class="btn" onclick="doRegister()" style="margin-bottom:10px">Créer un compte Chauffeur 🚕</button>
+      <p id="reg-error" style="display:none;font-size:13px;color:var(--er);text-align:center;margin-top:10px;padding:10px;background:var(--er2);border-radius:10px;font-weight:500"></p>
+    </div>
+
+    <div id="auth-guest" style="display:none">
+      <div style="background:var(--s1);border:1.5px solid var(--bd);border-radius:18px;padding:22px;text-align:center;margin-bottom:18px;box-shadow:var(--sh0)">
+        <div style="width:56px;height:56px;border-radius:16px;background:var(--bg);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:26px;border:1.5px solid var(--bd)">👤</div>
+        <h2 style="font-weight:700;font-size:17px;color:var(--tx);margin-bottom:6px">Accès Passager (Invité)</h2>
+        <p style="font-size:13px;color:var(--ts);line-height:1.5">Carte, signalements et recherche de transport rapide</p>
+      </div>
+      <div style="margin-bottom:18px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Prénom <span style="color:var(--td);font-weight:400">(optionnel)</span></label><input id="a-gname" type="text" placeholder="Ex: Sophie" class="inp"></div>
+      <button class="btn" onclick="doGuestLogin()">Continuer en tant que passager →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MAIN APP ════ -->
+<div id="s-main" class="screen off" style="flex-direction:column">
+  <!-- Subscription Banner -->
+  <div id="sub-banner" style="display:none;background:linear-gradient(90deg,rgba(220,38,38,.09),rgba(220,38,38,.05));border-bottom:1.5px solid rgba(220,38,38,.25);padding:9px 16px;flex-shrink:0;align-items:center;gap:10px">
+    <span>🔒</span>
+    <p style="font-size:12px;flex:1;color:#991B1B;font-weight:500">Période d'essai terminée. <button onclick="openContactAdmin()" style="text-decoration:underline;background:transparent;border:none;color:#991B1B;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700">Contacter l'Admin</button></p>
+    <button onclick="openContactAdmin()" style="background:rgba(220,38,38,.14);color:#991B1B;border:1.5px solid rgba(220,38,38,.3);border-radius:9px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;white-space:nowrap">Souscrire</button>
+  </div>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--pg);border:1.5px solid rgba(124,58,237,.25)">📡</div>
+      <div><p style="font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--tx)">M-Radar</p><p id="role-lbl" style="font-size:10px;color:var(--tm)">Libreville · Gabon</p></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px">
+      <button onclick="goTab('map')" style="display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;background:var(--er2);border:1.5px solid rgba(220,38,38,.22);cursor:pointer">
+        <span id="inc-count" style="font-size:12px;font-weight:700;color:#991B1B">0</span><span style="font-size:13px">🚨</span>
+      </button>
+      <button id="notif-btn" onclick="toggleNotifications()" style="position:relative;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--s1);border:1.5px solid var(--bd);cursor:pointer;box-shadow:var(--sh0)" title="Notifications">
+        <svg id="notif-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--tm)" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div id="notif-dot" class="notif-badge" style="display:none"></div>
+      </button>
+      <button onclick="openChat()" style="position:relative;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--s1);border:1.5px solid var(--bd);cursor:pointer;box-shadow:var(--sh0)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <div id="chat-dot" style="display:none" class="notif-badge"></div>
+      </button>
+      <button id="admin-btn" onclick="openAdmin()" style="display:none;width:36px;height:36px;border-radius:11px;align-items:center;justify-content:center;background:linear-gradient(135deg,#F59E0B,#EF4444);border:none;cursor:pointer;box-shadow:0 2px 10px rgba(245,158,11,.35)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>
+      </button>
+      <button id="usr-av" onclick="goTab('profile')" style="width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--s2);border:1.5px solid var(--bd);cursor:pointer"></button>
+    </div>
+  </div>
+
+  <!-- Tab: Map -->
+  <div id="tab-map" class="tab on" style="position:relative;flex:1;overflow:hidden">
+    <div id="leaflet-map" style="width:100%;height:100%"></div>
+    <div id="crosshair" style="display:none"></div>
+
+    <div id="active-users-badge" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:400;background:rgba(255,255,255,0.9);backdrop-filter:blur(4px);padding:6px 14px;border-radius:20px;box-shadow:var(--sh1);border:1.5px solid var(--bd);font-size:12px;font-weight:700;color:var(--tx);display:none;align-items:center;gap:6px;"></div>
+    
+    <div id="placement-banner" style="display:none">
+      <div style="background:var(--s1);border:1.5px solid rgba(124,58,237,.4);border-radius:22px;padding:10px 18px;display:flex;align-items:center;gap:8px;box-shadow:var(--sh2)">
+        <span>📍</span>
+        <p style="font-size:12px;font-weight:600;color:var(--p)">Placez la croix et validez</p>
+        <button onclick="confirmPlace()" style="background:var(--p);color:#fff;border:none;border-radius:12px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;margin-left:8px;box-shadow:0 2px 8px rgba(124,58,237,.3)">Valider</button>
+        <button onclick="cancelPlace()" style="background:transparent;border:none;cursor:pointer;font-size:12px;color:var(--td);margin-left:4px;font-family:'Sora',sans-serif;font-weight:600">✕</button>
+      </div>
+    </div>
+    
+    <button id="fab-locate" onclick="toggleUserTracking()" class="fab" style="bottom:158px;right:16px;width:50px;height:50px;background:linear-gradient(135deg,#2563EB,#60A5FA);box-shadow:0 6px 22px rgba(37,99,235,.42)" title="Ma position GPS">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M3 12h3M19 12h3"/></svg>
+    </button>
+    <button id="fab-prop" onclick="openModalProp()" class="fab" style="display:none;bottom:220px;right:16px;width:48px;height:48px;background:linear-gradient(135deg,var(--p),#8B5CF6);box-shadow:0 6px 22px rgba(124,58,237,.42)" title="Émettre un signal transport">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button id="fab-inc" onclick="startPlace()" class="fab" style="bottom:88px;right:16px;width:58px;height:58px;background:linear-gradient(135deg,#EF4444,#DC2626);box-shadow:0 8px 28px rgba(220,38,38,.48)" title="Signaler un incident">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </button>
+    <div id="map-legend" class="card" style="padding:10px 12px;max-width:152px;box-shadow:var(--sh1)">
+      <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tm);margin-bottom:7px">Légende</p>
+      <div id="legend-items"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Signals -->
+  <div id="tab-signals" class="tab" style="flex-direction:column;overflow:hidden">
+    <div style="flex:1;overflow-y:auto;padding:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <h2 style="font-weight:700;font-size:16px;color:var(--tx)">Signaux actifs</h2>
+        <button onclick="openModalProp()" style="padding:8px 14px;border-radius:11px;font-size:12px;font-weight:600;background:var(--pg);color:var(--p);border:1.5px solid rgba(124,58,237,.3);cursor:pointer;font-family:'Sora',sans-serif;display:flex;align-items:center;gap:5px"><span style="font-size:15px;line-height:1">+</span>Nouveau</button>
+      </div>
+      <div id="signals-list"></div>
+    </div>
+  </div>
+
+  <!-- Tab: History -->
+  <div id="tab-history" class="tab" style="flex-direction:column;overflow:hidden">
+    <div style="flex:1;overflow-y:auto;padding:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <h2 style="font-weight:700;font-size:16px;color:var(--tx)">Historique</h2>
+        <span id="hist-count" style="font-size:12px;padding:4px 12px;border-radius:10px;background:var(--s2);border:1px solid var(--bd);color:var(--ts)">0</span>
+      </div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Profile -->
+  <div id="tab-profile" class="tab" style="flex-direction:column;overflow:hidden">
+    <div style="flex:1;overflow-y:auto;padding:16px">
+      <div style="background:linear-gradient(145deg,#f3effe,#ede9fe);border:1.5px solid rgba(124,58,237,.2);border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:var(--sh1)">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+          <div id="prof-av" style="width:66px;height:66px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(255,255,255,.9);border:1.5px solid rgba(124,58,237,.25);flex-shrink:0;box-shadow:var(--sh0);overflow:hidden"></div>
+          <div style="flex:1;min-width:0">
+            <p id="prof-name" style="font-weight:700;font-size:18px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">--</p>
+            <p id="prof-phone" style="font-size:12px;color:var(--ts);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">--</p>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+              <span id="prof-role" class="bdg bdg-in">Invité</span>
+              <span id="prof-sub" class="bdg bdg-fr" style="display:none">Gratuit</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div style="text-align:center;padding:12px 6px;border-radius:13px;background:rgba(255,255,255,.6);border:1px solid rgba(124,58,237,.12)"><div id="st-inc" style="font-size:24px;font-weight:800;color:var(--p)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:500">Signaux</div></div>
+          <div style="text-align:center;padding:12px 6px;border-radius:13px;background:rgba(255,255,255,.6);border:1px solid rgba(5,150,105,.12)"><div id="st-con" style="font-size:24px;font-weight:800;color:var(--ok)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:500">Confirmés</div></div>
+          <div style="text-align:center;padding:12px 6px;border-radius:13px;background:rgba(255,255,255,.6);border:1px solid rgba(217,119,6,.12)"><div id="st-pro" style="font-size:24px;font-weight:800;color:var(--wa)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:500">Propositions</div></div>
+        </div>
+      </div>
+      <div id="sub-sect" style="display:none;margin-bottom:16px">
+        <div class="card" style="padding:16px">
+          <p style="font-weight:700;font-size:13px;margin-bottom:14px;color:var(--tx);display:flex;align-items:center;gap:7px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Souscription</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:13px;color:var(--ts)">Statut</span><span id="sub-stat" class="bdg bdg-fr">Gratuit</span></div>
+          <div id="sub-days-row" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><span style="font-size:13px;color:var(--ts)">Jours restants</span><span id="sub-days-val" style="font-size:13px;font-weight:700;color:var(--p)">--</span></div>
+          <button id="contact-btn" onclick="openContactAdmin()" style="display:none" class="btn-o">💬 Contacter l'Admin pour souscrire</button>
+          <div id="sub-ok-msg" style="display:none;font-size:13px;text-align:center;padding:10px;color:var(--ok);font-weight:600;background:var(--ok2);border-radius:10px">✅ Souscription active · 10 000 XAF / mois</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button onclick="openChat()" class="btn-o" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Mes conversations</button>
+        <button onclick="doLogout()" class="btn-r" style="width:100%">Déconnexion</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav style="background:var(--s1);border-top:1.5px solid var(--bd);display:flex;flex-shrink:0;height:68px;padding-bottom:env(safe-area-inset-bottom,0);box-shadow:0 -2px 12px rgba(0,0,0,.06)">
+    <button class="nav-btn on" onclick="goTab('map')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg><span style="font-size:11px">Carte</span></button>
+    <button class="nav-btn" onclick="goTab('signals')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span style="font-size:11px">Signaux</span></button>
+    <button class="nav-btn" onclick="goTab('history')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span style="font-size:11px">Historique</span></button>
+    <button class="nav-btn" onclick="goTab('profile')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span style="font-size:11px">Profil</span></button>
+  </nav>
+</div>
+
+<!-- ════ CHAT PANEL ════ -->
+<div id="panel-chat" class="panel off">
+  <div class="topbar" style="gap:10px">
+    <button id="chat-back-btn" onclick="chatGoBack()" style="width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--s2);border:1.5px solid var(--bd);cursor:pointer;flex-shrink:0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--ts)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <div style="flex:1;min-width:0"><p id="chat-title" style="font-weight:700;font-size:15px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Messages</p><p id="chat-sub" style="font-size:11px;color:var(--tm)"></p></div>
+    <div id="chat-validate-btn" style="display:none;flex-shrink:0"><button onclick="adminValidateSub()" class="btn-g" style="font-size:12px;padding:8px 14px">✅ Valider souscription</button></div>
+  </div>
+  <div id="chat-list" style="flex:1;overflow-y:auto;padding:14px"></div>
+  <div id="chat-thread" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+    <div id="chat-msgs" style="flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px"></div>
+    <div style="flex-shrink:0;padding:12px 14px;border-top:1.5px solid var(--bd);display:flex;gap:8px;align-items:center;background:var(--s1)">
+      <input id="chat-inp" type="text" placeholder="Écrivez un message..." class="inp" style="border-radius:22px;padding:11px 16px;flex:1" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()" style="width:44px;height:44px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--p),#8B5CF6);border:none;cursor:pointer;box-shadow:0 4px 14px rgba(124,58,237,.35)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ ADMIN PANEL ════ -->
+<div id="panel-admin" class="panel off">
+  <div class="topbar" style="gap:10px">
+    <button onclick="closeAdmin()" style="width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--s2);border:1.5px solid var(--bd);cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--ts)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <div style="flex:1"><p style="font-weight:700;font-size:15px;color:var(--tx)">Console Admin</p><p style="font-size:11px;color:var(--tm)">M-Radar · Libreville</p></div>
+    <span class="bdg bdg-adm">👑 Admin</span>
+  </div>
+  <div style="flex-shrink:0;display:flex;gap:0;border-bottom:1.5px solid var(--bd);background:var(--s1);overflow-x:auto">
+    <button id="atab-1" onclick="switchAdminTab(1)" style="flex:1;min-width:60px;padding:11px 4px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:'Sora',sans-serif;color:var(--p);border-bottom:2.5px solid var(--p);background:transparent;white-space:nowrap">📊 Dashboard</button>
+    <button id="atab-2" onclick="switchAdminTab(2)" style="flex:1;min-width:60px;padding:11px 4px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:'Sora',sans-serif;color:var(--td);border-bottom:2.5px solid transparent;background:transparent;white-space:nowrap">🔗 Connexions</button>
+    <button id="atab-3" onclick="switchAdminTab(3)" style="flex:1;min-width:60px;padding:11px 4px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:'Sora',sans-serif;color:var(--td);border-bottom:2.5px solid transparent;background:transparent;white-space:nowrap">👥 Utilisateurs</button>
+    <button id="atab-4" onclick="switchAdminTab(4)" style="flex:1;min-width:60px;padding:11px 4px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:'Sora',sans-serif;color:var(--td);border-bottom:2.5px solid transparent;background:transparent;white-space:nowrap">📡 Signaux</button>
+  </div>
+
+  <!-- Admin Tab 1: Dashboard -->
+  <div id="admin-tab-1" style="flex:1;overflow-y:auto;padding:16px">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+      <div class="adm-tile" style="text-align:center;padding:12px 6px"><div id="a-stat-u" style="font-size:26px;font-weight:800;color:var(--p)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:600">Chauffeurs</div></div>
+      <div class="adm-tile" style="text-align:center;padding:12px 6px"><div id="a-stat-sub" style="font-size:26px;font-weight:800;color:var(--ok)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:600">Souscriptions</div></div>
+      <div class="adm-tile" style="text-align:center;padding:12px 6px"><div id="a-stat-p" style="font-size:26px;font-weight:800;color:var(--wa)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:600">En attente</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px">
+      <div class="adm-tile" style="text-align:center;padding:12px 6px"><div id="a-stat-i" style="font-size:26px;font-weight:800;color:var(--er)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:600">Incidents</div></div>
+      <div class="adm-tile" style="text-align:center;padding:12px 6px"><div id="a-stat-sig" style="font-size:26px;font-weight:800;color:var(--in)">0</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:600">Signaux actifs</div></div>
+      <div class="adm-tile" style="text-align:center;padding:12px 6px"><div id="a-stat-rev" style="font-size:15px;font-weight:800;color:var(--ok)">0k</div><div style="font-size:10px;color:var(--ts);margin-top:2px;font-weight:600">XAF / mois</div></div>
+    </div>
+    <div style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <p style="font-weight:700;font-size:13px;color:var(--tx);display:flex;align-items:center;gap:8px">💬 Demandes souscription <span id="a-pend" class="bdg bdg-wt">0</span></p>
+      </div>
+      <div id="a-convs"></div>
+    </div>
+    <div style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <p style="font-weight:700;font-size:13px;color:var(--tx)">🚨 Incidents actifs</p>
+        <button onclick="clearAllIncidents()" style="font-size:11px;padding:4px 10px;border-radius:8px;background:var(--er2);color:#991B1B;border:1.5px solid rgba(220,38,38,.25);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600">Tout effacer</button>
+      </div>
+      <div id="a-incs"></div>
+    </div>
+  </div>
+
+  <!-- Admin Tab 2: Connections -->
+  <div id="admin-tab-2" style="display:none;flex:1;overflow-y:auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <p style="font-weight:700;font-size:13px;color:var(--tx)">Historique connexions</p>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span id="conn-count" style="font-size:12px;padding:4px 10px;border-radius:9px;background:var(--s2);border:1px solid var(--bd);color:var(--ts)">0</span>
+        <button onclick="clearConnHist()" style="font-size:11px;padding:4px 9px;border-radius:8px;background:var(--er2);color:#991B1B;border:1.5px solid rgba(220,38,38,.2);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600">Effacer</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      <button id="cf-all" onclick="setConnFilter('all')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--p);color:white;border:none;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600">Tous</button>
+      <button id="cf-user" onclick="setConnFilter('User')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--s2);color:var(--ts);border:1.5px solid var(--bd);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600">🚕 Chauffeurs</button>
+      <button id="cf-guest" onclick="setConnFilter('Invité')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--s2);color:var(--ts);border:1.5px solid var(--bd);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600">👤 Invités</button>
+    </div>
+    <div id="a-conn-list"></div>
+  </div>
+
+  <!-- Admin Tab 3: Users -->
+  <div id="admin-tab-3" style="display:none;flex:1;overflow-y:auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <p style="font-weight:700;font-size:13px;color:var(--tx)">👥 Chauffeurs inscrits</p>
+      <span id="usr-total" style="font-size:12px;padding:4px 10px;border-radius:9px;background:var(--s2);border:1px solid var(--bd);color:var(--ts)">0</span>
+    </div>
+    <div style="position:relative;margin-bottom:10px">
+      <input id="usr-search" type="text" placeholder="🔍 Rechercher par nom ou téléphone…" class="inp" style="padding-left:15px;font-size:13px" oninput="renderAdminUsers()">
+    </div>
+    <div style="display:flex;gap:5px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px">
+      <button id="uf-all" onclick="setUserFilter('all')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--p);color:white;border:none;cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;white-space:nowrap">Tous</button>
+      <button id="uf-actif" onclick="setUserFilter('actif')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--s2);color:var(--ts);border:1.5px solid var(--bd);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;white-space:nowrap">✅ Actifs</button>
+      <button id="uf-trial" onclick="setUserFilter('trial')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--s2);color:var(--ts);border:1.5px solid var(--bd);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;white-space:nowrap">🆓 Essai</button>
+      <button id="uf-expired" onclick="setUserFilter('expired')" style="font-size:11px;padding:5px 11px;border-radius:9px;background:var(--s2);color:var(--ts);border:1.5px solid var(--bd);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;white-space:nowrap">🔒 Expirés</button>
+    </div>
+    <div id="a-users"></div>
+  </div>
+
+  <!-- Admin Tab 4: Signals -->
+  <div id="admin-tab-4" style="display:none;flex:1;overflow-y:auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <p style="font-weight:700;font-size:13px;color:var(--tx)">📡 Signaux passagers actifs</p>
+      <span id="a-sig-count" style="font-size:12px;padding:4px 10px;border-radius:9px;background:var(--s2);border:1px solid var(--bd);color:var(--ts)">0</span>
+    </div>
+    <div class="card" style="padding:14px;margin-bottom:16px;background:linear-gradient(135deg,rgba(124,58,237,.06),rgba(139,92,246,.03));border-color:rgba(124,58,237,.25)">
+      <p style="font-size:12px;font-weight:700;color:var(--p);margin-bottom:10px;display:flex;align-items:center;gap:6px">⚡ Diffuser un signal aux chauffeurs</p>
+      <input id="adm-bcast-dest" type="text" placeholder="Destination (ex: Aéroport Léon-Mba)" class="inp" style="font-size:13px;margin-bottom:8px">
+      <input id="adm-bcast-amt" type="number" placeholder="Montant proposé (XAF)" class="inp" style="font-size:13px;margin-bottom:10px" min="100" step="100">
+      <button onclick="adminBroadcastProp()" class="btn" style="font-size:13px;padding:11px">📡 Diffuser à tous les chauffeurs</button>
+    </div>
+    <div id="a-signals-list"></div>
+  </div>
+</div>
+
+<!-- ════ MODALS ════ -->
+
+<!-- Incident Modal -->
+<div id="m-inc" class="mbd off" onclick="if(event.target===this)closeModalInc()">
+  <div class="msh"><div style="padding:18px">
+    <div class="mhandle"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h2 style="font-weight:700;font-size:18px;color:var(--tx)">🚨 Signaler un incident</h2>
+      <button onclick="closeModalInc()" style="width:32px;height:32px;border-radius:9px;background:var(--s2);border:1.5px solid var(--bd);cursor:pointer;color:var(--ts);font-size:16px;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+    <div style="background:var(--pg);border:1.5px solid rgba(124,58,237,.22);border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <span style="font-size:18px">📍</span>
+      <div style="flex:1"><p style="font-size:11px;font-weight:700;color:var(--p)">Position sélectionnée</p><p id="inc-pos-txt" style="font-size:11px;color:var(--ts);margin-top:2px">--</p></div>
+      <button onclick="closeModalInc();setTimeout(startPlace,200)" style="font-size:11px;padding:5px 10px;border-radius:8px;background:var(--s1);color:var(--ts);border:1.5px solid var(--bd);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600">Changer</button>
+    </div>
+    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tm);margin-bottom:9px">Type d'incident</p>
+    <div id="inc-types-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px"></div>
+    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tm);margin-bottom:9px">Sévérité</p>
+    <div style="display:flex;gap:6px;margin-bottom:18px">
+      <button class="sev-btn" data-sev="critique" onclick="pickSev('critique')" style="background:rgba(220,38,38,.1);color:#991B1B">🔴 Critique</button>
+      <button class="sev-btn" data-sev="modere" onclick="pickSev('modere')" style="background:rgba(234,88,12,.1);color:#9A3412">🟠 Modéré</button>
+      <button class="sev-btn" data-sev="mineur" onclick="pickSev('mineur')" style="background:rgba(161,98,7,.1);color:#78350F">🟡 Mineur</button>
+      <button class="sev-btn" data-sev="info" onclick="pickSev('info')" style="background:rgba(37,99,235,.1);color:#1E40AF">🔵 Info</button>
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tm);display:block;margin-bottom:7px">Description <span style="font-weight:400;text-transform:none;letter-spacing:0">(optionnel)</span></label>
+      <textarea id="inc-desc" placeholder="Décrivez brièvement l'incident..." class="inp" style="min-height:68px"></textarea>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:11px 13px;background:var(--wa2);border:1.5px solid rgba(217,119,6,.25);border-radius:12px;margin-bottom:18px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--wa)" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <p style="font-size:12px;color:#92400E">Signal valable <strong>3 heures</strong> · Chaque confirmation ajoute <strong>+1h</strong></p>
+    </div>
+    <button id="submit-inc-btn" class="btn" onclick="submitInc()" disabled>Publier ce signal</button>
+  </div></div>
+</div>
+
+<!-- Proposition Modal -->
+<div id="m-prop" class="mbd off" onclick="if(event.target===this)closeModalProp()">
+  <div class="msh"><div style="padding:18px">
+    <div class="mhandle"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h2 style="font-weight:700;font-size:18px;color:var(--tx)">📡 Émettre un signal</h2>
+      <button onclick="closeModalProp()" style="width:32px;height:32px;border-radius:9px;background:var(--s2);border:1.5px solid var(--bd);cursor:pointer;color:var(--ts);font-size:16px;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+    <div style="margin-bottom:14px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Destination souhaitée</label><input id="prop-dest" type="text" placeholder="ex : Aéroport Léon-Mba" class="inp"></div>
+    <div style="margin-bottom:18px"><label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Montant proposé (XAF)</label><input id="prop-amt" type="number" placeholder="ex : 2500" class="inp" min="100" step="100"></div>
+    <div style="display:flex;align-items:center;gap:9px;padding:11px 13px;background:var(--pg);border:1.5px solid rgba(124,58,237,.2);border-radius:12px;margin-bottom:18px"><span>📡</span><p style="font-size:12px;color:var(--p);font-weight:500">Visible aux chauffeurs dans un rayon de <strong>3 km</strong></p></div>
+    <button class="btn" onclick="submitProp()">Émettre le signal</button>
+  </div></div>
+</div>
+
+<!-- Subscription Expired Modal -->
+<div id="m-sub" class="mbd off">
+  <div class="msh"><div style="padding:28px 24px;text-align:center">
+    <div style="width:70px;height:70px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px;background:var(--er2);border:1.5px solid rgba(220,38,38,.25);margin:0 auto 18px">🔒</div>
+    <h2 style="font-weight:700;font-size:20px;color:var(--tx);margin-bottom:10px">Période d'essai terminée</h2>
+    <p style="font-size:14px;color:var(--ts);margin-bottom:26px;line-height:1.65">Pour souscrire à nos services,<br>veuillez contacter l'Administrateur</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn" onclick="openContactAdmin();closeModalSub()">💬 Ouvrir la conversation Admin</button>
+      <button class="btn-o" onclick="closeModalSub()">Continuer en mode passif</button>
+    </div>
+    <p style="font-size:12px;margin-top:18px;color:var(--td)">Abonnement · <strong style="color:var(--ts)">10 000 XAF / mois</strong></p>
+  </div></div>
+</div>
+
+<!-- Confirm Modal -->
+<div id="m-confirm" class="mbd off" onclick="if(event.target===this)closeConfirm()">
+  <div class="msh"><div style="padding:26px 24px;text-align:center">
+    <div id="cfm-icon" style="font-size:44px;margin-bottom:14px">❓</div>
+    <h2 id="cfm-title" style="font-weight:700;font-size:18px;color:var(--tx);margin-bottom:8px">Confirmation</h2>
+    <p id="cfm-msg" style="font-size:14px;color:var(--ts);margin-bottom:24px;line-height:1.55">Êtes-vous sûr ?</p>
+    <div style="display:flex;gap:10px"><button onclick="closeConfirm()" class="btn-o" style="flex:1">Annuler</button><button id="cfm-ok" class="btn" style="flex:1">Confirmer</button></div>
+  </div></div>
+</div>
+
+<!-- Proposition Notification Popup -->
+<div id="m-prop-notif" class="mbd off" onclick="if(event.target===this)dismissPropNotif()">
+  <div class="msh" style="border-radius:22px 22px 0 0">
+    <div style="padding:20px 20px 0"><div class="mhandle"></div></div>
+    <div style="padding:0 20px 16px;display:flex;align-items:center;gap:12px;border-bottom:1.5px solid var(--bd)">
+      <div style="width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,rgba(124,58,237,.15),rgba(139,92,246,.08));border:1.5px solid rgba(124,58,237,.3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;animation:pulse-loc 2s infinite">📡</div>
+      <div style="flex:1">
+        <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--p);margin-bottom:2px">Nouveau signal passager</p>
+        <h3 id="pn-title" style="font-size:17px;font-weight:800;color:var(--tx)">Destination</h3>
+      </div>
+      <button onclick="dismissPropNotif()" style="width:32px;height:32px;border-radius:9px;background:var(--s2);border:1.5px solid var(--bd);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;color:var(--ts)">✕</button>
+    </div>
+    <div style="padding:16px 20px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div style="background:var(--pg);border:1.5px solid rgba(124,58,237,.2);border-radius:13px;padding:12px;text-align:center">
+          <p style="font-size:11px;color:var(--p);font-weight:600;margin-bottom:4px">💰 Montant</p>
+          <p id="pn-amt" style="font-size:22px;font-weight:900;color:var(--tx)">—</p>
+          <p style="font-size:10px;color:var(--tm)">XAF</p>
+        </div>
+        <div style="background:rgba(5,150,105,.06);border:1.5px solid rgba(5,150,105,.2);border-radius:13px;padding:12px;text-align:center">
+          <p style="font-size:11px;color:var(--ok);font-weight:600;margin-bottom:4px">📍 Rayon</p>
+          <p id="pn-radius" style="font-size:22px;font-weight:900;color:var(--tx)">3</p>
+          <p style="font-size:10px;color:var(--tm)">km</p>
+        </div>
+      </div>
+      <div style="background:var(--s2);border:1.5px solid var(--bd);border-radius:13px;padding:12px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px">👤</span>
+        <div>
+          <p id="pn-name" style="font-size:13px;font-weight:600;color:var(--tx)">Passager</p>
+          <p id="pn-time" style="font-size:11px;color:var(--tm);margin-top:1px">À l'instant</p>
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tm);margin-bottom:5px">
+          <span>Signal actif</span>
+          <span id="pn-countdown">30 min restant</span>
+        </div>
+        <div style="height:5px;background:var(--s3);border-radius:3px;overflow:hidden">
+          <div id="pn-bar" style="height:100%;width:100%;background:linear-gradient(90deg,var(--p),#8B5CF6);border-radius:3px;transition:width .5s"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button onclick="dismissPropNotif()" class="btn-o" style="flex:1">Ignorer</button>
+        <button id="pn-intercept-btn" onclick="interceptFromNotif()" class="btn" style="flex:2">🚕 Intercepter ce signal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Access Modal -->
+<div id="m-admin-access" class="mbd off" onclick="if(event.target===this)closeAdminAccess()">
+  <div class="msh"><div style="padding:28px 24px">
+    <div class="mhandle"></div>
+    <div style="text-align:center;margin-bottom:22px">
+      <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(139,92,246,.08));border:1.5px solid rgba(124,58,237,.25);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px">🔐</div>
+      <h2 style="font-weight:700;font-size:18px;color:var(--tx)">Accès Restreint</h2>
+      <p style="font-size:12px;color:var(--tm);margin-top:4px">Identification requise</p>
+    </div>
+    <div style="margin-bottom:14px">
+      <label style="font-size:12px;color:var(--ts);font-weight:600;display:block;margin-bottom:7px">Code d'accès</label>
+      <input id="adm-secret" type="password" placeholder="••••••••••" class="inp" onkeydown="if(event.key==='Enter')tryAdminAccess()">
+    </div>
+    <p id="adm-access-err" style="display:none;font-size:13px;color:var(--er);text-align:center;margin-bottom:14px;padding:10px;background:var(--er2);border-radius:10px;font-weight:500"></p>
+    <button class="btn" onclick="tryAdminAccess()">Accéder</button>
+  </div></div>
+</div>
+
+<!-- WhatsApp Contact Modal -->
+<div id="m-whatsapp" class="mbd off" onclick="if(event.target===this)closeWhatsApp()">
+  <div class="msh"><div style="padding:24px;text-align:center">
+    <div class="mhandle"></div>
+    <div style="width:64px;height:64px;border-radius:18px;background:rgba(37,211,102,.1);border:1.5px solid rgba(37,211,102,.3);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 16px">💬</div>
+    <h2 style="font-weight:700;font-size:18px;color:var(--tx);margin-bottom:8px">Contacter le support</h2>
+    <p style="font-size:14px;color:var(--ts);margin-bottom:20px;line-height:1.55">Besoin d'aide ? Contactez-nous sur WhatsApp</p>
+    <a href="https://wa.me/24160390822" target="_blank" style="text-decoration:none"><button class="btn" style="background:linear-gradient(135deg,#25D366,#128C7E)">💬 Ouvrir WhatsApp</button></a>
+    <button onclick="closeWhatsApp()" class="btn-o" style="margin-top:10px">Fermer</button>
+  </div></div>
+</div>
+
+<!-- Toasts Container -->
+<div id="toasts" style="position:fixed;bottom:78px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 16px;z-index:9999;pointer-events:none"></div>
+
+</div>
+<script>
+'use strict';
+
+/* ════════════════════════════════════════════
+   M-RADAR v2.1.0 - PRODUCTION BUILD
+   Configuration: Libreville, Gabon
+════════════════════════════════════════════ */
+
+// ════════════════════════════════════════════
+// CONFIGURATION PRODUCTION
+// ═══════════════════════════════════════════
+const CONFIG = {
+  APP_NAME: 'M-Radar',
+  APP_VERSION: '2.1.0',
+  CITY: 'Libreville',
+  COUNTRY: 'Gabon',
+  CURRENCY: 'XAF',
+  MONTHLY_PRICE: 10000,
+  FREE_DAYS: 30,
+  ADMIN_CODE: 'ALO@1998',
+  WHATSAPP: '+241 60 39 08 22',
+  WHATSAPP_LINK: 'https://wa.me/24160390822',
+  MAP_CENTER: [0.4162, 9.4673],
+  MAP_ZOOM: 14,
+  INCIDENT_DURATION_HOURS: 3,
+  CONFIRMATION_EXTEND_HOURS: 1,
+  SUPABASE_URL: 'https://treyytbzjhvrlbnksbop.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyZXl5dGJ6amh2cmxibmtzYm9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NTM5NjYsImV4cCI6MjA4OTMyOTk2Nn0.aIrDmHqOhxv2zPh1wgUcC-n_VAFiSn15YhClAxpgXL0',
+  TOAST_DURATION: 3400,
+  PRESENCE_TTL: 300000,
+  PROP_LIFE: 1800000
+};
+
+// ════════════════════════════════════════════
+// SUPABASE CLIENT
+// ═══════════════════════════════════════════
+let sb = null;
+
+// ════════════════════════════════════════════
+// CONSTANTES
+// ═══════════════════════════════════════════
+const INC_CATS = {
+  accident:   { lb: 'Accident',      em: '🚨', sv: 'critique', cl: '#DC2626' },
+  bouchon:    { lb: 'Embouteillage', em: '🚦', sv: 'modere',   cl: '#EA580C' },
+  barree:     { lb: 'Route barrée',  em: '🚧', sv: 'critique', cl: '#B91C1C' },
+  travaux:    { lb: 'Travaux',       em: '🔨', sv: 'mineur',   cl: '#CA8A04' },
+  obstacle:   { lb: 'Obstacle',      em: '⚠️', sv: 'modere',   cl: '#C2410C' },
+  inondation: { lb: 'Inondation',    em: '💧', sv: 'modere',   cl: '#2563EB' },
+  police:     { lb: 'Police',        em: '👮', sv: 'info',     cl: '#1D4ED8' },
+  dos_ane:    { lb: "Dos d'âne",     em: '🛞', sv: 'mineur',   cl: '#65A30D' },
+  autre:      { lb: 'Autre',         em: 'ℹ️', sv: 'info',     cl: '#64748B' }
+};
+
+const SEV_CL = { critique: '#DC2626', modere: '#EA580C', mineur: '#CA8A04', info: '#2563EB' };
+const SEV_LB = { critique: '🔴 Critique', modere: '🟠 Modéré', mineur: '🟡 Mineur', info: '🔵 Info' };
+
+// ════════════════════════════════════════════
+// ÉTAT GLOBAL
+// ═══════════════════════════════════════════
+let G = {
+  user: null, map: null, clusterGroup: null,
+  incMarkers: {}, propMarkers: {},
+  placing: false, placePos: null, selType: null, selSev: null,
+  convId: null, confSess: new Set(),
+  cleanTimer: null, userMarker: null, userCircle: null,
+  watchId: null, tracking: false, notifEnabled: false,
+  obSlide: 1, presenceInterval: null, msgChannel: null,
+  channels: [],
+  cache: {
+    incidents: {}, propositions: {}, conversations: {},
+    messages: {}, users: {}, subscriptions: {},
+    connlog: [], presence: {}, stats: {}
+  }
+};
+
+// ════════════════════════════════════════════
+// UTILITAIRES
+// ═══════════════════════════════════════════
+const uid = () => 'x' + (Math.random() * 1e9 | 0).toString(36) + Date.now().toString(36);
+
+const ls = {
+  get: (k, d = null) => { try { const v = localStorage.getItem('mr21_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem('mr21_' + k, JSON.stringify(v)); } catch {} },
+  remove: (k) => { try { localStorage.removeItem('mr21_' + k); } catch {} }
+};
+
+const ss = {
+  get: (k, d = null) => { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const ago = ts => {
+  if (!ts) return '—';
+  const s = (Date.now() - new Date(ts)) / 1000;
+  if (s < 60) return "À l'instant";
+  if (s < 3600) return `${~~(s / 60)} min`;
+  if (s < 86400) return `${~~(s / 3600)} h`;
+  return `${~~(s / 86400)} j`;
+};
+
+const countdown = exp => {
+  const r = new Date(exp) - Date.now();
+  if (r <= 0) return 'Expiré';
+  const h = ~~(r / 3.6e6), m = ~~((r % 3.6e6) / 6e4);
+  return h > 0 ? `${h}h${String(m).padStart(2, '0')} restant` : `${m} min restant`;
+};
+
+const pct = (ts, exp) => {
+  const tot = new Date(exp) - new Date(ts);
+  const el = Date.now() - new Date(ts);
+  return tot <= 0 ? 0 : Math.max(0, Math.min(100, 100 - el / tot * 100));
+};
+
+const ftime = ts => {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+};
+
+// ════════════════════════════════════════════
+// ACCESSEURS CACHE
+// ═══════════════════════════════════════════
+const getIncs = () => Object.values(G.cache.incidents);
+const getProps = () => Object.values(G.cache.propositions);
+const getConvs = () => Object.values(G.cache.conversations);
+const getUsers = () => Object.values(G.cache.users);
+const getSub = id => G.cache.subscriptions[id] || null;
+const getStats = id => G.cache.stats[id] || { i: 0, c: 0, p: 0 };
+const getConnHist = () => G.cache.connlog;
+
+const getMsgs = cid => {
+  const msgs = G.cache.messages[cid] || {};
+  return Object.values(msgs).sort((a, b) => new Date(a.ts) - new Date(b.ts));
+};
+
+const getHist = () => ls.get('hist_' + (G.user?.id || ''), []);
+const saveHist = v => ls.set('hist_' + (G.user?.id || ''), v);
+const addHist = e => { const h = getHist(); h.unshift({ id: uid(), ...e }); if (h.length > 120) h.pop(); saveHist(h); };
+
+// ════════════════════════════════════════════
+// DATABASE HELPERS
+// ═══════════════════════════════════════════
+const DB = {
+  setUser: async u => { try { return await sb.from('users').upsert(u); } catch (e) { console.error('DB.setUser', e); return { error: e }; } },
+  delUser: async id => { try { return await sb.from('users').delete().eq('id', id); } catch (e) { return { error: e }; } },
+  setInc: async inc => {
+    try {
+      const r = { ...inc, description: inc.desc, by_user: inc.by };
+      delete r.desc; delete r.by;
+      return await sb.from('incidents').upsert(r);
+    } catch (e) { return { error: e }; }
+  },
+  delInc: async id => { try { return await sb.from('incidents').delete().eq('id', id); } catch (e) { return { error: e }; } },
+  updInc: async (id, d) => { try { return await sb.from('incidents').update(d).eq('id', id); } catch (e) { return { error: e }; } },
+  setProp: async p => { try { return await sb.from('propositions').upsert(p); } catch (e) { return { error: e }; } },
+  updProp: async (id, d) => { try { return await sb.from('propositions').update(d).eq('id', id); } catch (e) { return { error: e }; } },
+  delProp: async id => { try { return await sb.from('propositions').delete().eq('id', id); } catch (e) { return { error: e }; } },
+  setConv: async c => { try { return await sb.from('conversations').upsert(c); } catch (e) { return { error: e }; } },
+  updConv: async (id, d) => { try { return await sb.from('conversations').update(d).eq('id', id); } catch (e) { return { error: e }; } },
+  pushMsg: async m => { try { return await sb.from('messages').insert(m); } catch (e) { return { error: e }; } },
+  setSub: async (id, v) => { try { return await sb.from('subscriptions').upsert({ ...v, id }); } catch (e) { return { error: e }; } },
+  pushLog: async e => { try { return await sb.from('connlog').insert(e); } catch (e) { return { error: e }; } },
+  bumpStat: (id, k) => { const s = { ...getStats(id) }; s[k] = (s[k] || 0) + 1; G.cache.stats[id] = s; },
+  setPresence: async (uid, d) => { try { return await sb.from('presence').upsert({ id: uid, ...d }); } catch (e) {} },
+  delPresence: async uid => { try { return await sb.from('presence').delete().eq('id', uid); } catch (e) {} }
+};
+
+// ════════════════════════════════════════════
+// INITIALISATION SUPABASE
+// ═══════════════════════════════════════════
+async function initSupabase() {
+  try {
+    sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    
+    // Charger les données
+    await loadAllData();
+    
+    // Init realtime
+    initRealtimeListeners();
+    
+    return true;
+  } catch (e) {
+    console.error('Init Supabase error:', e);
+    return false;
+  }
+}
+
+async function loadAllData() {
+  try {
+    const [users, incs, props, convs, msgs, subs, connlog, presence] = await Promise.all([
+      sb.from('users').select('*').then(r => r.data || []),
+      sb.from('incidents').select('*').gt('exp', new Date().toISOString()).then(r => r.data || []),
+      sb.from('propositions').select('*').eq('st', 'active').then(r => r.data || []),
+      sb.from('conversations').select('*').then(r => r.data || []),
+      sb.from('messages').select('*').order('ts').then(r => r.data || []),
+      sb.from('subscriptions').select('*').then(r => r.data || []),
+      sb.from('connlog').select('*').order('ts', { ascending: false }).limit(300).then(r => r.data || []),
+      sb.from('presence').select('*').then(r => r.data || [])
+    ]);
+
+    users.forEach(u => G.cache.users[u.id] = u);
+    incs.forEach(r => { const i = rowToInc(r); G.cache.incidents[i.id] = i; });
+    props.forEach(p => G.cache.propositions[p.id] = p);
+    convs.forEach(c => G.cache.conversations[c.id] = c);
+    msgs.forEach(m => { if (!G.cache.messages[m.cid]) G.cache.messages[m.cid] = {}; G.cache.messages[m.cid][m.id] = m; });
+    subs.forEach(s => G.cache.subscriptions[s.uid] = s);
+    G.cache.connlog = connlog;
+    presence.forEach(p => G.cache.presence[p.id] = p);
+  } catch (e) {
+    console.error('loadAllData error:', e);
+  }
+}
+
+function rowToInc(row) {
+  let confBy = [];
+  if (row.confBy) {
+    if (Array.isArray(row.confBy)) confBy = row.confBy;
+    else if (typeof row.confBy === 'string') { try { confBy = JSON.parse(row.confBy); if (!Array.isArray(confBy)) confBy = []; } catch {} }
+    else if (typeof row.confBy === 'object') confBy = Array.isArray(row.confBy) ? row.confBy : [];
+  }
+  return { ...row, desc: row.description, by: row.by_user, confBy };
+}
+
+// ════════════════════════════════════════════
+// REALTIME LISTENERS
+// ═══════════════════════════════════════════
+function initRealtimeListeners() {
+  cleanupChannels();
+
+  // Incidents
+  const incCh = sb.channel('incidents-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'incidents' }, ({ new: row }) => {
+      const inc = rowToInc(row); G.cache.incidents[inc.id] = inc;
+      if (G.map && !G.incMarkers[inc.id] && new Date(inc.exp) > new Date()) addIncMarker(inc);
+      updateIncBadge(); safeAdminRefresh(1);
+      if (G.user && row.by_user !== G.user.id) toast(`🚨 Nouvel incident : ${INC_CATS[inc.type]?.lb || inc.type}`, 'warning', 4000);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'incidents' }, ({ new: row }) => {
+      const inc = rowToInc(row); G.cache.incidents[inc.id] = inc;
+      const mk = G.incMarkers[inc.id];
+      if (mk && typeof mk.isPopupOpen === 'function' && mk.isPopupOpen()) { mk.closePopup(); setTimeout(() => showIncPopup(inc.id, mk), 80); }
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'incidents' }, ({ old: row }) => {
+      delete G.cache.incidents[row.id];
+      if (G.incMarkers[row.id] && G.clusterGroup) { try { G.clusterGroup.removeLayer(G.incMarkers[row.id]); } catch {} delete G.incMarkers[row.id]; }
+      updateIncBadge(); safeAdminRefresh(1);
+    })
+    .subscribe();
+  G.channels.push(incCh);
+
+  // Propositions
+  const propCh = sb.channel('propositions-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'propositions' }, ({ new: row }) => {
+      G.cache.propositions[row.id] = row;
+      if (G.map && row.st === 'active' && !G.propMarkers[row.id]) {
+        addPropMarker(row);
+        if (G.user?.role === 'User' && isSubActive() && row.byId !== G.user.id && !_seenProps.has(row.id)) showPropNotif(row);
+      }
+      if (document.getElementById('tab-signals').classList.contains('on')) renderSignals();
+      updateAdminStats(); safeAdminRefresh(4);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'propositions' }, ({ new: row }) => {
+      G.cache.propositions[row.id] = row;
+      if (row.st !== 'active' && G.propMarkers[row.id]) { try { G.map.removeLayer(G.propMarkers[row.id]); } catch {} delete G.propMarkers[row.id]; }
+      if (document.getElementById('tab-signals').classList.contains('on')) renderSignals();
+      safeAdminRefresh(4);
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'propositions' }, ({ old: row }) => {
+      delete G.cache.propositions[row.id];
+      if (G.propMarkers[row.id]) { try { G.map.removeLayer(G.propMarkers[row.id]); } catch {} delete G.propMarkers[row.id]; }
+      if (document.getElementById('tab-signals').classList.contains('on')) renderSignals();
+      updateAdminStats(); safeAdminRefresh(4);
+    })
+    .subscribe();
+  G.channels.push(propCh);
+
+  // Users
+  const userCh = sb.channel('users-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, ({ new: row, old: row2, eventType }) => {
+      if (eventType === 'DELETE') delete G.cache.users[row2?.id];
+      else if (row) { G.cache.users[row.id] = row; if (G.user && row.id === G.user.id) G.user = row; }
+      updateAdminStats(); safeAdminRefresh(3);
+    })
+    .subscribe();
+  G.channels.push(userCh);
+
+  // Conversations
+  const convCh = sb.channel('conversations-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, ({ new: row }) => {
+      if (!row) return;
+      G.cache.conversations[row.id] = row;
+      updateChatDot(); updateAdminStats(); safeAdminRefresh(1);
+      if (!document.getElementById('panel-chat').classList.contains('off') && !G.convId) renderConvList();
+    })
+    .subscribe();
+  G.channels.push(convCh);
+
+  // Subscriptions
+  const subCh = sb.channel('subscriptions-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions' }, ({ new: row }) => {
+      if (!row) return;
+      G.cache.subscriptions[row.uid] = row;
+      if (G.user && row.uid === G.user.id) {
+        checkSub();
+        if (document.getElementById('tab-profile').classList.contains('on')) renderProfile();
+        if (row.st === 'Validée') toast('🎉 Votre souscription M-Radar est activée !', 'success', 6000);
+      }
+      updateAdminStats(); safeAdminRefresh(3);
+    })
+    .subscribe();
+  G.channels.push(subCh);
+
+  // Presence
+  const presCh = sb.channel('presence-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'presence' }, async () => {
+      const { data } = await sb.from('presence').select('*');
+      G.cache.presence = {}; (data || []).forEach(p => G.cache.presence[p.id] = p);
+      updateActiveBadge();
+    })
+    .subscribe();
+  G.channels.push(presCh);
+
+  // Connlog
+  const connCh = sb.channel('connlog-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connlog' }, ({ new: row }) => {
+      G.cache.connlog.unshift(row);
+      if (G.cache.connlog.length > 300) G.cache.connlog.pop();
+      safeAdminRefresh(2);
+    })
+    .subscribe();
+  G.channels.push(connCh);
+}
+
+function cleanupChannels() {
+  G.channels.forEach(ch => { try { sb.removeChannel(ch); } catch {} });
+  G.channels = [];
+}
+
+function listenToConvMessages(convId) {
+  if (G.msgChannel) { try { sb.removeChannel(G.msgChannel); } catch {} G.msgChannel = null; }
+  G.msgChannel = sb.channel('msgs-' + convId)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `cid=eq.${convId}` }, ({ new: msg }) => {
+      if (!G.cache.messages[convId]) G.cache.messages[convId] = {};
+      const isNew = !G.cache.messages[convId][msg.id];
+      G.cache.messages[convId][msg.id] = msg;
+      if (G.convId === convId) {
+        renderMsgs(convId);
+        const f = G.user?.role === 'Admin' ? 'unreadAdmin' : 'unreadUser';
+        DB.updConv(convId, { [f]: 0 });
+      } else if (isNew) {
+        updateChatDot();
+        if (msg.sid === 'admin_001' && G.user?.role !== 'Admin') toast('💬 Nouveau message de l\'Admin', 'info');
+        if (msg.sid !== 'admin_001' && G.user?.role === 'Admin') toast('💬 Nouveau message utilisateur', 'info');
+      }
+    })
+    .subscribe();
+}
+
+function safeAdminRefresh(tab) {
+  if (document.getElementById('panel-admin').classList.contains('off')) return;
+  if (currentAdminTab === tab) {
+    if (tab === 1) renderAdminDashboard();
+    if (tab === 2) renderConnHistory();
+    if (tab === 3) renderAdminUsers();
+    if (tab === 4) renderAdminSignals();
+  }
+}
+
+// ════════════════════════════════════════════
+// TOASTS & DIALOGS
+// ═══════════════════════════════════════════
+function toast(msg, type = 'info', dur = CONFIG.TOAST_DURATION) {
+  const T = {
+    success: { bg: 'rgba(5,150,105,.1)', bd: 'rgba(5,150,105,.3)', ic: '✅', cl: '#065F46' },
+    error: { bg: 'rgba(220,38,38,.1)', bd: 'rgba(220,38,38,.3)', ic: '❌', cl: '#991B1B' },
+    warning: { bg: 'rgba(217,119,6,.1)', bd: 'rgba(217,119,6,.3)', ic: '⚠️', cl: '#92400E' },
+    info: { bg: 'rgba(37,99,235,.1)', bd: 'rgba(37,99,235,.3)', ic: 'ℹ️', cl: '#1E40AF' }
+  };
+  const c = T[type] || T.info;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.cssText = `background:${c.bg};border:1.5px solid ${c.bd};pointer-events:auto;padding:12px 16px;border-radius:16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.12)`;
+  el.innerHTML = `<span style="font-size:16px;flex-shrink:0">${c.ic}</span><p style="font-size:13px;font-weight:600;color:${c.cl};flex:1">${msg}</p>`;
+  document.getElementById('toasts').appendChild(el);
+  if (dur > 0) setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, dur);
+  return el;
+}
+
+function showConfirm(icon, title, msg, ok, cb) {
+  document.getElementById('cfm-icon').textContent = icon;
+  document.getElementById('cfm-title').textContent = title;
+  document.getElementById('cfm-msg').textContent = msg;
+  document.getElementById('cfm-ok').textContent = ok;
+  document.getElementById('cfm-ok').onclick = () => { cb && cb(); closeConfirm(); };
+  document.getElementById('m-confirm').classList.remove('off');
+}
+
+function closeConfirm() { document.getElementById('m-confirm').classList.add('off'); }
+
+// ════════════════════════════════════════════
+// SPLASH & ONBOARDING
+// ═══════════════════════════════════════════
+function splash() {
+  const bar = document.getElementById('splash-bar');
+  const msg = document.getElementById('splash-msg');
+  const steps = [[0, 'Connexion...'], [30, 'Chargement...'], [65, 'Synchronisation...'], [100, 'Prêt !']];
+  let i = 0;
+
+  (function next() {
+    if (i >= steps.length) {
+      setTimeout(async () => {
+        const ok = await initSupabase();
+        if (!ok) { toast('Erreur de connexion', 'error'); return; }
+        const savedId = ls.get('curUser');
+        if (savedId) {
+          const u = G.cache.users[savedId];
+          if (u) loginUser(u, u.provider || 'phone');
+          else showScreen('auth');
+        } else showScreen('auth');
+      }, 200);
+      return;
+    }
+    const [p, t] = steps[i++];
+    if (bar) bar.style.width = p + '%';
+    if (msg) msg.textContent = t;
+    setTimeout(next, i < steps.length ? 500 : 200);
+  })();
+}
+
+async function initSupabase() {
+  try {
+    sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    await loadAllData();
+    initRealtimeListeners();
+    buildIncGrid();
+    return true;
+  } catch (e) {
+    console.error('initSupabase error:', e);
+    return false;
+  }
+}
+
+async function loadAllData() {
+  try {
+    const [users, incs, props, convs, msgs, subs, connlog, presence] = await Promise.all([
+      sb.from('users').select('*').then(r => r.data || []),
+      sb.from('incidents').select('*').gt('exp', new Date().toISOString()).then(r => r.data || []),
+      sb.from('propositions').select('*').eq('st', 'active').then(r => r.data || []),
+      sb.from('conversations').select('*').then(r => r.data || []),
+      sb.from('messages').select('*').order('ts').then(r => r.data || []),
+      sb.from('subscriptions').select('*').then(r => r.data || []),
+      sb.from('connlog').select('*').order('ts', { ascending: false }).limit(300).then(r => r.data || []),
+      sb.from('presence').select('*').then(r => r.data || [])
+    ]);
+
+    users.forEach(u => G.cache.users[u.id] = u);
+    incs.forEach(r => { const i = rowToInc(r); G.cache.incidents[i.id] = i; });
+    props.forEach(p => G.cache.propositions[p.id] = p);
+    convs.forEach(c => G.cache.conversations[c.id] = c);
+    msgs.forEach(m => { if (!G.cache.messages[m.cid]) G.cache.messages[m.cid] = {}; G.cache.messages[m.cid][m.id] = m; });
+    subs.forEach(s => G.cache.subscriptions[s.uid] = s);
+    G.cache.connlog = connlog;
+    presence.forEach(p => G.cache.presence[p.id] = p);
+  } catch (e) {
+    console.error('loadAllData error:', e);
+  }
+}
+
+function rowToInc(row) {
+  let confBy = [];
+  if (row.confBy) {
+    if (Array.isArray(row.confBy)) confBy = row.confBy;
+    else if (typeof row.confBy === 'string') { try { confBy = JSON.parse(row.confBy); if (!Array.isArray(confBy)) confBy = []; } catch {} }
+  }
+  return { ...row, desc: row.description, by: row.by_user, confBy };
+}
+
+function obNext() {
+  const s = G.obSlide;
+  if (s >= 3) { finishOnboarding(); return; }
+  G.obSlide = s + 1;
+  document.getElementById('ob-s' + s).className = 'ob-slide prev';
+  document.getElementById('ob-s' + G.obSlide).className = 'ob-slide';
+  updateObDots();
+  if (G.obSlide === 3) document.getElementById('ob-next-btn').textContent = "Commencer 🚀";
+}
+
+function updateObDots() {
+  [1, 2, 3].forEach(i => {
+    const d = document.getElementById('ob-d' + i);
+    if (d) { d.style.width = i === G.obSlide ? '24px' : '8px'; d.style.background = i === G.obSlide ? 'var(--p)' : 'var(--bd)'; }
+  });
+}
+
+function finishOnboarding() {
+  ls.set('ob_done', 1);
+  if (G.user) showScreen('main');
+  else showScreen('auth');
+}
+
+// ════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('off', s.id !== 's-' + id));
+}
+
+function switchAuthTab(t) {
+  ['login', 'register', 'guest'].forEach((tab, i) => {
+    const el = document.getElementById('auth-' + tab);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+    const btn = document.getElementById('ap' + (i + 1));
+    if (btn) btn.className = t === tab ? 'active' : '';
+  });
+}
+
+function doLogin() {
+  let phone = (document.getElementById('a-phone').value || '').trim();
+  const pass = document.getElementById('a-pass').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display = 'none';
+
+  if (!phone || !pass) { errEl.textContent = 'Numéro et mot de passe requis.'; errEl.style.display = 'block'; return; }
+  if (!phone.startsWith('+241')) phone = '+241 ' + phone;
+
+  const u = getUsers().find(x => x.phone === phone && x.pw === pass);
+  if (!u) { errEl.textContent = 'Numéro ou mot de passe incorrect.'; errEl.style.display = 'block'; return; }
+
+  loginUser(u, 'phone');
+}
+
+function doRegister() {
+  const name = (document.getElementById('r-name').value || '').trim();
+  let phone = (document.getElementById('r-phone').value || '').trim();
+  const pass = document.getElementById('r-pass').value;
+  const errEl = document.getElementById('reg-error');
+  errEl.style.display = 'none';
+
+  if (!name || !phone || !pass) { errEl.textContent = 'Tous les champs sont requis.'; errEl.style.display = 'block'; return; }
+  if (!phone.startsWith('+241')) phone = '+241 ' + phone;
+
+  if (getUsers().find(x => x.phone === phone)) { errEl.textContent = 'Ce numéro est déjà utilisé.'; errEl.style.display = 'block'; return; }
+
+  const nu = { id: 'u_' + uid(), nom: name, phone, role: 'User', pw: pass, em: '🚕', dd: new Date().toISOString(), provider: 'phone' };
+  DB.setUser(nu);
+  G.cache.users[nu.id] = nu;
+  loginUser(nu, 'phone');
+}
+
+function doGuestLogin() {
+  const n = (document.getElementById('a-gname').value || '').trim() || 'Invité';
+  const gu = { id: 'guest_' + uid(), nom: n, phone: null, role: 'Invité', em: '👤', dd: null, provider: 'guest' };
+  DB.setUser(gu);
+  G.cache.users[gu.id] = gu;
+  loginUser(gu, 'guest');
+}
+
+function loginUser(u, provider = 'phone') {
+  G.user = u;
+  ls.set('curUser', u.id);
+
+  DB.pushLog({ id: uid(), userId: u.id, name: u.nom, phone: u.phone || null, role: u.role, provider, ts: new Date().toISOString() });
+  startPresence(u);
+  initMain();
+  showScreen('main');
+
+  setTimeout(() => { if (G.map) G.map.invalidateSize(); }, 400);
+  toast(`Bienvenue, ${u.nom.split(' ')[0]} 👋`, 'success');
+
+  if (!ls.get('ob_done')) { setTimeout(() => { showScreen('onboarding'); G.obSlide = 1; updateObDots(); }, 600); }
+}
+
+function doLogout() {
+  showConfirm('👋', 'Déconnexion', 'Quitter votre session ?', 'Déconnecter', () => {
+    stopPresence();
+    ls.set('curUser', null);
+    if (G.cleanTimer) clearInterval(G.cleanTimer);
+    if (G.msgChannel) { try { sb.removeChannel(G.msgChannel); } catch {} G.msgChannel = null; }
+    stopUserTracking();
+    if (G.user?.role === 'Invité') DB.delUser(G.user.id);
+
+    G.user = null; G.convId = null; G.confSess = new Set();
+    if (G.map) { document.getElementById('leaflet-map').innerHTML = ''; G.map = null; G.incMarkers = {}; G.propMarkers = {}; }
+
+    showScreen('auth');
+  });
+}
+
+// ════════════════════════════════════════════
+// ADMIN ACCESS (5 taps)
+// ═══════════════════════════════════════════
+let _aTaps = 0, _aTapTimer = null;
+
+function handleLogoTap() {
+  _aTaps++;
+  if (_aTapTimer) clearTimeout(_aTapTimer);
+  _aTapTimer = setTimeout(() => { _aTaps = 0; }, 1600);
+
+  if (_aTaps >= 5) {
+    _aTaps = 0;
+    document.getElementById('m-admin-access').classList.remove('off');
+    setTimeout(() => { const i = document.getElementById('adm-secret'); if (i) i.focus(); }, 320);
+  }
+}
+
+function closeAdminAccess() {
+  document.getElementById('m-admin-access').classList.add('off');
+  document.getElementById('adm-secret').value = '';
+  document.getElementById('adm-access-err').style.display = 'none';
+}
+
+function tryAdminAccess() {
+  const pw = document.getElementById('adm-secret').value;
+  if (pw === CONFIG.ADMIN_CODE) {
+    const admin = getUsers().find(u => u.role === 'Admin');
+    if (admin) { closeAdminAccess(); loginUser(admin, 'phone'); }
+    else toast('Compte admin introuvable', 'error');
+  } else {
+    const err = document.getElementById('adm-access-err');
+    err.textContent = 'Code incorrect.'; err.style.display = 'block';
+    document.getElementById('adm-secret').value = '';
+    setTimeout(() => { err.style.display = 'none'; }, 2800);
+  }
+}
+
+// ════════════════════════════════════════════
+// TABS NAVIGATION
+// ═══════════════════════════════════════════
+function goTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('on', ['map', 'signals', 'history', 'profile'][i] === name));
+
+  if (name === 'map' && G.map) setTimeout(() => G.map.invalidateSize(), 80);
+  if (name === 'signals') renderSignals();
+  if (name === 'history') renderHistory();
+  if (name === 'profile') renderProfile();
+}
+
+// ════════════════════════════════════════════
+// MAIN INIT
+// ═══════════════════════════════════════════
+function initMain() {
+  const u = G.user;
+  if (!u) return;
+
+  const roleLabels = { Admin: '👑 Administrateur', User: '🚕 Chauffeur', Invité: '👤 Passager' };
+  document.getElementById('role-lbl').textContent = roleLabels[u.role] || u.role;
+  document.getElementById('usr-av').textContent = u.em || '👤';
+  document.getElementById('admin-btn').style.display = u.role === 'Admin' ? 'flex' : 'none';
+
+  buildIncGrid();
+  buildLegend();
+
+  if (!G.map) setTimeout(initMap, 60);
+  else setTimeout(() => { G.map.invalidateSize(); reloadMapMarkers(); }, 80);
+
+  checkSub();
+  updateChatDot();
+  updateActiveBadge();
+
+  if (G.cleanTimer) clearInterval(G.cleanTimer);
+  G.cleanTimer = setInterval(() => { cleanExpiredIncs(); updateIncBadge(); updateActiveBadge(); }, 60000);
+}
+
+// ════════════════════════════════════════════
+// PRESENCE
+// ═══════════════════════════════════════════
+function startPresence(u) {
+  if (!u) return;
+  DB.setPresence(u.id, { role: u.role, name: u.nom, ts: Date.now() });
+  if (G.presenceInterval) clearInterval(G.presenceInterval);
+  G.presenceInterval = setInterval(() => DB.setPresence(u.id, { role: u.role, name: u.nom, ts: Date.now() }), 30000);
+}
+
+function stopPresence() {
+  if (!G.user) return;
+  DB.delPresence(G.user.id);
+  if (G.presenceInterval) { clearInterval(G.presenceInterval); G.presenceInterval = null; }
+}
+
+function updateActiveBadge() {
+  const badge = document.getElementById('active-users-badge');
+  if (!G.user || !badge) return;
+
+  const now = Date.now();
+  const active = Object.values(G.cache.presence).filter(p => now - p.ts < CONFIG.PRESENCE_TTL && p.role !== 'Admin');
+
+  if (G.user.role === 'User') {
+    const guests = active.filter(p => p.role === 'Invité').length;
+    if (guests > 0) { badge.innerHTML = `<span style="font-size:14px">👤</span> ${guests} passager${guests > 1 ? 's' : ''} actif${guests > 1 ? 's' : ''}`; badge.style.display = 'flex'; }
+    else badge.style.display = 'none';
+  } else if (G.user.role === 'Invité') {
+    const drivers = active.filter(p => p.role === 'User').length;
+    if (drivers > 0) { badge.innerHTML = `<span style="font-size:14px">🚕</span> ${drivers} chauffeur${drivers > 1 ? 's' : ''} en ligne`; badge.style.display = 'flex'; }
+    else badge.style.display = 'none';
+  } else badge.style.display = 'none';
+}
+
+// ════════════════════════════════════════════
+// SUBSCRIPTION
+// ═══════════════════════════════════════════
+function isSubActive() {
+  const u = G.user;
+  if (!u) return false;
+  if (u.role === 'Admin' || u.role === 'Invité') return true;
+
+  const sub = getSub(u.id);
+  if (sub && sub.st === 'Validée') return true;
+  if (!u.dd) return true;
+  return (Date.now() - new Date(u.dd)) / 864e5 <= CONFIG.FREE_DAYS;
+}
+
+function checkSub() {
+  const u = G.user;
+  if (!u || u.role !== 'User') return;
+
+  const exp = !isSubActive();
+  document.getElementById('sub-banner').style.display = exp ? 'flex' : 'none';
+
+  if (exp && !sessionStorage.getItem('sp')) {
+    sessionStorage.setItem('sp', '1');
+    setTimeout(() => document.getElementById('m-sub').classList.remove('off'), 700);
+  }
+}
+
+function closeModalSub() { document.getElementById('m-sub').classList.add('off'); }
+
+// ════════════════════════════════════════════
+// GPS TRACKING
+// ═══════════════════════════════════════════
+function toggleUserTracking() { G.tracking ? stopUserTracking() : startUserTracking(); }
+
+function startUserTracking() {
+  if (!navigator.geolocation) { toast('Géolocalisation non disponible', 'error'); return; }
+
+  const btn = document.getElementById('fab-locate');
+  btn.classList.add('tracking');
+  btn.style.background = 'linear-gradient(135deg,#059669,#34D399)';
+  toast('📍 Localisation activée', 'success', 2000);
+
+  G.watchId = navigator.geolocation.watchPosition(
+    pos => { G.tracking = true; updateUserMarker(pos.coords.latitude, pos.coords.longitude); },
+    err => { stopUserTracking(); const m = { 1: 'Permission refusée', 2: 'Position indisponible', 3: 'Délai dépassé' }; toast(m[err.code] || 'Erreur GPS', 'error'); },
+    { enableHighAccuracy: true, maximumAge: 8000, timeout: 12000 }
+  );
+}
+
+function stopUserTracking() {
+  if (G.watchId) { navigator.geolocation.clearWatch(G.watchId); G.watchId = null; }
+  G.tracking = false;
+
+  const btn = document.getElementById('fab-locate');
+  btn.classList.remove('tracking');
+  btn.style.background = 'linear-gradient(135deg,#2563EB,#60A5FA)';
+
+  if (G.userMarker && G.map) { try { G.map.removeLayer(G.userMarker); } catch {} G.userMarker = null; }
+  if (G.userCircle && G.map) { try { G.map.removeLayer(G.userCircle); } catch {} G.userCircle = null; }
+}
+
+function updateUserMarker(lat, lng) {
+  if (!G.map) return;
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="width:18px;height:18px;border-radius:50%;background:#2563EB;border:3px solid white;box-shadow:0 0 0 0 rgba(37,99,235,.6);animation:pulse-loc 2s infinite"></div>`,
+    iconSize: [18, 18], iconAnchor: [9, 9]
+  });
+
+  if (G.userMarker) G.userMarker.setLatLng([lat, lng]);
+  else G.userMarker = L.marker([lat, lng], { icon, zIndexOffset: 1000 }).addTo(G.map);
+
+  if (G.userCircle) G.userCircle.setLatLng([lat, lng]);
+  else G.userCircle = L.circle([lat, lng], { radius: 80, fillColor: '#2563EB', fillOpacity: .1, color: '#2563EB', weight: 1 }).addTo(G.map);
+
+  G.map.setView([lat, lng], G.map.getZoom(), { animate: true });
+}
+
+// ════════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════
+function initMap() {
+  const el = document.getElementById('leaflet-map');
+  if (!el || G.map) return;
+
+  G.map = L.map('leaflet-map', { center: CONFIG.MAP_CENTER, zoom: CONFIG.MAP_ZOOM, zoomControl: true, attributionControl: true });
+  G.map.zoomControl.setPosition('topright');
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap © CARTO', subdomains: 'abcd', maxZoom: 19
+  }).addTo(G.map);
+
+  G.clusterGroup = L.markerClusterGroup({
+    maxClusterRadius: 50,
+    iconCreateFunction: cluster => {
+      const n = cluster.getChildCount();
+      return L.divIcon({
+        className: '',
+        html: `<div style="width:36px;height:36px;border-radius:50%;background:var(--p);color:white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-family:'Sora',sans-serif;box-shadow:0 3px 12px rgba(124,58,237,.4);border:2.5px solid white">${n}</div>`,
+        iconSize: [36, 36], iconAnchor: [18, 18]
+      });
+    }
+  });
+
+  G.map.addLayer(G.clusterGroup);
+  reloadMapMarkers();
+}
+
+function reloadMapMarkers() {
+  if (!G.map) return;
+
+  if (G.clusterGroup) G.clusterGroup.clearLayers();
+  G.incMarkers = {};
+
+  Object.values(G.propMarkers).forEach(m => { try { G.map.removeLayer(m); } catch {} });
+  G.propMarkers = {};
+
+  getIncs().filter(i => new Date(i.exp) > new Date()).forEach(addIncMarker);
+  getProps().filter(p => p.st === 'active').forEach(addPropMarker);
+  updateIncBadge();
+}
+
+// ════════════════════════════════════════════
+// INCIDENT PLACEMENT
+// ═══════════════════════════════════════════
+function startPlace() {
+  goTab('map');
+  G.placing = true;
+
+  if (G.map) G.map.getContainer().style.cursor = 'crosshair';
+
+  document.getElementById('crosshair').style.display = 'block';
+  document.getElementById('placement-banner').style.display = 'flex';
+  document.getElementById('fab-inc').style.display = 'none';
+}
+
+function confirmPlace() {
+  if (!G.map) return;
+  const center = G.map.getCenter();
+  G.placePos = { lat: center.lat, lng: center.lng };
+  exitPlace();
+  openModalInc(G.placePos);
+}
+
+function cancelPlace() { exitPlace(); toast('Signalement annulé', 'info'); }
+
+function exitPlace() {
+  G.placing = false;
+  if (G.map) G.map.getContainer().style.cursor = '';
+
+  document.getElementById('crosshair').style.display = 'none';
+  document.getElementById('placement-banner').style.display = 'none';
+  document.getElementById('fab-inc').style.display = 'flex';
+}
+
+// ════════════════════════════════════════════
+// INCIDENT MODAL
+// ═══════════════════════════════════════════
+function openModalInc(pos) {
+  document.getElementById('inc-pos-txt').textContent = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+  G.selType = null; G.selSev = null;
+  document.getElementById('inc-desc').value = '';
+  document.getElementById('submit-inc-btn').disabled = true;
+
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.sev-btn').forEach(b => { b.classList.remove('on'); b.style.borderColor = 'transparent'; b.style.boxShadow = 'none'; });
+
+  document.getElementById('m-inc').classList.remove('off');
+}
+
+function closeModalInc() { document.getElementById('m-inc').classList.add('off'); G.placePos = null; }
+
+function buildIncGrid() {
+  const g = document.getElementById('inc-types-grid');
+  if (!g) return;
+  g.innerHTML = '';
+
+  Object.entries(INC_CATS).forEach(([k, t]) => {
+    const b = document.createElement('button');
+    b.className = 'cat-btn';
+    b.dataset.t = k;
+    b.innerHTML = `<div style="font-size:22px;margin-bottom:4px">${t.em}</div><div style="font-size:10px;font-weight:700;line-height:1.3;color:var(--tx)">${t.lb}</div>`;
+    b.onclick = () => pickType(k);
+    g.appendChild(b);
+  });
+}
+
+function pickType(k) {
+  G.selType = k;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('on', b.dataset.t === k));
+  pickSev(INC_CATS[k].sv);
+}
+
+function pickSev(s) {
+  G.selSev = s;
+  const cl = SEV_CL[s] || '#374151';
+
+  document.querySelectorAll('.sev-btn').forEach(b => {
+    const on = b.dataset.sev === s;
+    b.classList.toggle('on', on);
+    b.style.borderColor = on ? cl : 'transparent';
+    b.style.boxShadow = on ? `0 0 10px ${cl}44` : 'none';
+  });
+
+  checkIncReady();
+}
+
+function checkIncReady() {
+  document.getElementById('submit-inc-btn').disabled = !(G.placePos && G.selType && G.selSev);
+}
+
+function submitInc() {
+  if (!G.placePos || !G.selType || !G.selSev) return;
+
+  const u = G.user;
+  const now = Date.now();
+
+  const inc = {
+    id: 'i_' + uid(),
+    type: G.selType,
+    sv: G.selSev,
+    pos: { lat: G.placePos.lat, lng: G.placePos.lng },
+    description: document.getElementById('inc-desc').value.trim(),
+    by_user: u ? u.id : 'guest',
+    byName: u ? u.nom : 'Invité',
+    ts: new Date(now).toISOString(),
+    exp: new Date(now + CONFIG.INCIDENT_DURATION_HOURS * 3600000).toISOString(),
+    conf: 0,
+    confBy: []
+  };
+
+  DB.setInc(inc);
+  if (u) DB.bumpStat(u.id, 'i');
+
+  addHist({ type: 'inc', action: 'Signalement : ' + INC_CATS[inc.type].lb, detail: inc.description || INC_CATS[inc.type].lb, ts: inc.ts, em: INC_CATS[inc.type].em });
+
+  closeModalInc();
+  toast('✅ Signal publié · Visible par tous en temps réel', 'success');
+
+  if (G.map) G.map.flyTo([inc.pos.lat, inc.pos.lng], 15, { duration: 0.7 });
+}
+
+// ════════════════════════════════════════════
+// INCIDENT MARKERS
+// ═══════════════════════════════════════════
+function addIncMarker(inc) {
+  if (!G.map || !G.clusterGroup) return;
+
+  const t = INC_CATS[inc.type] || INC_CATS.autre;
+  const cl = SEV_CL[inc.sv] || '#64748B';
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+      <div style="position:absolute;width:44px;height:44px;border-radius:50%;background:${cl}30;border:2px solid ${cl}66;animation:pulse 2.2s ease-out infinite"></div>
+      <div style="width:34px;height:34px;border-radius:50%;background:white;border:2.5px solid ${cl};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 3px 12px ${cl}55;position:relative;z-index:1">${t.em}</div>
+    </div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22]
+  });
+
+  const m = L.marker([inc.pos.lat, inc.pos.lng], { icon });
+  m.on('click', () => showIncPopup(inc.id, m));
+  G.clusterGroup.addLayer(m);
+  G.incMarkers[inc.id] = m;
+}
+
+function showIncPopup(id, m) {
+  const inc = G.cache.incidents[id];
+  if (!inc) { if (m.closePopup) m.closePopup(); return; }
+
+  const t = INC_CATS[inc.type] || INC_CATS.autre;
+  const cl = SEV_CL[inc.sv] || '#64748B';
+  const p = pct(inc.ts, inc.exp);
+  const cd = countdown(inc.exp);
+  const expired = new Date(inc.exp) < new Date();
+  const u = G.user;
+  const alreadyConf = u ? (inc.confBy || []).includes(u.id) : G.confSess.has(id);
+  const isOwn = u && (inc.by_user || inc.by) === u.id;
+  const isAdmin = u && u.role === 'Admin';
+
+  const html = `<div style="padding:14px;min-width:230px;font-family:'Sora',sans-serif">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="width:38px;height:38px;border-radius:11px;background:${cl}18;border:1.5px solid ${cl}44;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${t.em}</div>
+      <div><p style="font-weight:700;font-size:14px;color:#1A1F2E">${t.lb}</p><p style="font-size:11px;color:#64748B">Par ${esc(inc.byName)} · ${ago(inc.ts)}</p></div>
+    </div>
+    ${(inc.desc || inc.description) ? `<p style="font-size:12px;color:#475569;margin-bottom:10px;line-height:1.55;background:#F5F7FA;padding:8px 10px;border-radius:8px">${esc(inc.desc || inc.description)}</p>` : ''}
+    <div style="background:#F5F7FA;border:1px solid #E4E9F2;border-radius:10px;padding:10px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px">
+        <span style="color:#64748B">⏱ ${cd}</span><span style="color:${cl};font-weight:700">${SEV_LB[inc.sv] || inc.sv}</span>
+      </div>
+      <div style="height:4px;background:#E4E9F2;border-radius:3px;overflow:hidden"><div style="height:100%;width:${p}%;background:${cl};border-radius:3px;transition:width .5s"></div></div>
+      <p style="font-size:10px;color:#94A3B8;margin-top:5px">${inc.conf} confirmation${inc.conf > 1 ? 's' : ''}</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${!expired ? `<button onclick="confInc('${id}')" style="background:rgba(5,150,105,.1);border:1.5px solid rgba(5,150,105,.3);color:#065F46;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;${alreadyConf ? 'opacity:.5' : ''}" ${alreadyConf ? 'disabled' : ''}>${alreadyConf ? '✅ Confirmé' : '👍 Toujours là'}</button>` : ''}
+      <button onclick="shareIncident('${id}')" style="background:rgba(37,99,235,.08);border:1.5px solid rgba(37,99,235,.25);color:#1E40AF;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif">Partager</button>
+      ${isOwn || isAdmin ? `<button onclick="delInc('${id}')" style="background:rgba(220,38,38,.08);border:1.5px solid rgba(220,38,38,.25);color:#991B1B;border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer">🗑️</button>` : ''}
+    </div>
+  </div>`;
+
+  m.bindPopup(html, { maxWidth: 300, closeButton: true }).openPopup();
+}
+
+function confInc(id) {
+  const inc = { ...G.cache.incidents[id] };
+  if (!inc) return;
+
+  const u = G.user;
+  const uid2 = u ? u.id : 'anon';
+
+  if (!inc.confBy) inc.confBy = [];
+  if (inc.confBy.includes(uid2) || G.confSess.has(id)) { toast('Déjà confirmé', 'info'); return; }
+
+  inc.conf = (inc.conf || 0) + 1;
+  inc.confBy = [...inc.confBy, uid2];
+  G.confSess.add(id);
+
+  // Extend from current expiration
+  const currentExp = new Date(inc.exp);
+  const newExp = new Date(Math.min(currentExp.getTime() + CONFIG.CONFIRMATION_EXTEND_HOURS * 3600000, Date.now() + CONFIG.INCIDENT_DURATION_HOURS * 3600000));
+  inc.exp = newExp.toISOString();
+
+  sb.from('incidents').update({ conf: inc.conf, confBy: inc.confBy, exp: inc.exp }).eq('id', id);
+
+  G.cache.incidents[id] = inc;
+  if (u) DB.bumpStat(u.id, 'c');
+
+  toast('👍 Merci ! Signal étendu de +1h', 'success');
+}
+
+function delInc(id) {
+  showConfirm('🗑️', 'Supprimer', 'Retirer cet incident ?', 'Supprimer', () => {
+    DB.delInc(id);
+    toast('Signal retiré', 'info');
+  });
+}
+
+function cleanExpiredIncs() {
+  const now = new Date().toISOString();
+  sb.from('incidents').delete().lt('exp', now).then(() => { updateIncBadge(); });
+}
+
+function updateIncBadge() {
+  const n = getIncs().filter(i => new Date(i.exp) > new Date()).length;
+  document.getElementById('inc-count').textContent = n;
+  const el = document.getElementById('a-stat-i');
+  if (el) el.textContent = n;
+}
+
+// ════════════════════════════════════════════
+// PROPOSITIONS
+// ═══════════════════════════════════════════
+function openModalProp() {
+  document.getElementById('prop-dest').value = '';
+  document.getElementById('prop-amt').value = '';
+  document.getElementById('m-prop').classList.remove('off');
+}
+
+function closeModalProp() { document.getElementById('m-prop').classList.add('off'); }
+
+function submitProp() {
+  const dest = (document.getElementById('prop-dest').value || '').trim();
+  const amt = parseInt(document.getElementById('prop-amt').value);
+
+  if (!dest) { toast('Indiquez votre destination', 'warning'); return; }
+  if (!amt || amt < 100) { toast('Montant minimum : 100 XAF', 'warning'); return; }
+
+  const u = G.user;
+  const pos = G.map ? G.map.getCenter() : { lat: CONFIG.MAP_CENTER[0], lng: CONFIG.MAP_CENTER[1] };
+
+  const p = {
+    id: 'p_' + uid(),
+    byId: u ? u.id : 'guest',
+    byName: u ? u.nom : 'Invité',
+    amt,
+    dest,
+    pos: { lat: pos.lat, lng: pos.lng },
+    r: 3,
+    ts: new Date().toISOString(),
+    st: 'active'
+  };
+
+  DB.setProp(p);
+  if (u) DB.bumpStat(u.id, 'p');
+
+  addHist({ type: 'prop', action: 'Signal émis : ' + dest, detail: amt.toLocaleString() + ' XAF', ts: p.ts, em: '📡' });
+
+  closeModalProp();
+  toast('📡 Signal émis · Chauffeurs notifiés en temps réel', 'success');
+}
+
+function addPropMarker(p) {
+  if (!G.map) return;
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="width:13px;height:13px;border-radius:50%;background:#7C3AED;border:2.5px solid white;box-shadow:0 0 10px rgba(124,58,237,.6)"></div>`,
+    iconSize: [13, 13],
+    iconAnchor: [6, 6]
+  });
+
+  const m = L.marker([p.pos.lat, p.pos.lng], { icon }).addTo(G.map);
+  const u = G.user;
+  const canInt = u && u.role === 'User' && isSubActive();
+
+  m.bindPopup(`<div style="padding:14px;font-family:'Sora',sans-serif;min-width:210px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div style="width:34px;height:34px;border-radius:10px;background:rgba(124,58,237,.1);border:1.5px solid rgba(124,58,237,.25);display:flex;align-items:center;justify-content:center;font-size:18px">📡</div>
+      <div><p style="font-weight:700;font-size:14px;color:#1A1F2E">${esc(p.byName)}</p><p style="font-size:11px;color:#64748B">${ago(p.ts)}</p></div>
+    </div>
+    <p style="font-size:14px;font-weight:600;color:#5B21B6;margin-bottom:5px">📍 ${esc(p.dest)}</p>
+    <p style="font-size:22px;font-weight:800;color:#1A1F2E;margin-bottom:12px">${p.amt.toLocaleString()} <span style="font-size:12px;font-weight:500;color:#64748B">XAF</span></p>
+    ${canInt ? `<button onclick="interceptProp('${p.id}')" style="background:linear-gradient(135deg,#7C3AED,#8B5CF6);color:white;border:none;border-radius:11px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;width:100%;font-family:'Sora',sans-serif">🚕 Intercepter ce signal</button>` : ''}
+  </div>`, { maxWidth: 280 });
+
+  G.propMarkers[p.id] = m;
+}
+
+function interceptProp(id) {
+  if (!isSubActive()) { toast('🔒 Souscription requise', 'warning'); setTimeout(() => document.getElementById('m-sub').classList.remove('off'), 400); return; }
+
+  const p = G.cache.propositions[id];
+  if (!p) return;
+
+  DB.updProp(id, { st: 'intercepté' });
+
+  addHist({ type: 'int', action: 'Signal intercepté : ' + p.dest, detail: p.amt.toLocaleString() + ' XAF', ts: new Date().toISOString(), em: '🤝' });
+
+  toast('🤝 Signal intercepté ! Bonne course !', 'success');
+}
+
+function renderSignals() {
+  const el = document.getElementById('signals-list');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const props = getProps().filter(p => p.st === 'active').sort((a, b) => new Date(b.ts) - new Date(a.ts));
+
+  if (!props.length) {
+    el.innerHTML = `<div style="text-align:center;padding:52px 16px">
+      <div style="width:64px;height:64px;border-radius:20px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;border:1.5px solid var(--bd)">📡</div>
+      <p style="color:var(--ts);font-size:14px;font-weight:600">Aucun signal actif</p>
+      <p style="color:var(--td);font-size:12px;margin-top:6px">Les signaux passagers apparaîtront ici en temps réel</p>
+    </div>`;
+    return;
+  }
+
+  const u = G.user;
+
+  props.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.style.cssText = 'padding:14px;margin-bottom:10px';
+    const canInt = u && u.role === 'User' && isSubActive();
+
+    d.innerHTML = `<div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(124,58,237,.08);border:1.5px solid rgba(124,58,237,.2)">📡</div>
+        <div><p style="font-size:14px;font-weight:600;color:var(--tx)">${esc(p.dest)}</p><p style="font-size:11px;color:var(--tm);margin-top:2px">${esc(p.byName)} · ${ago(p.ts)}</p></div>
+      </div>
+      <span style="font-size:20px;font-weight:800;color:var(--p);flex-shrink:0;white-space:nowrap">${p.amt.toLocaleString()}<span style="font-size:11px;font-weight:500;color:var(--tm)"> XAF</span></span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:11px;padding:4px 10px;border-radius:9px;background:var(--pg);color:var(--p);font-weight:600;border:1px solid rgba(124,58,237,.2)">📡 Rayon ${p.r} km</span>
+      ${canInt ? `<button onclick="interceptProp('${p.id}')" style="padding:8px 16px;border-radius:11px;font-size:12px;font-weight:600;background:linear-gradient(135deg,var(--p),#8B5CF6);color:white;border:none;cursor:pointer;font-family:'Sora',sans-serif">Intercepter</button>` : ''}
+    </div>`;
+
+    el.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!el) return;
+
+  const h = getHist();
+  document.getElementById('hist-count').textContent = h.length + ' entrée' + (h.length > 1 ? 's' : '');
+
+  if (!h.length) {
+    el.innerHTML = `<div style="text-align:center;padding:52px 16px">
+      <div style="width:64px;height:64px;border-radius:20px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;border:1.5px solid var(--bd)">📋</div>
+      <p style="color:var(--ts);font-size:14px;font-weight:600">Historique vide</p>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = '';
+
+  h.forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px';
+    d.innerHTML = `<div style="width:42px;height:42px;flex-shrink:0;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--s2);border:1.5px solid var(--bd)">${e.em || '📌'}</div>
+      <div style="flex:1;min-width:0">
+        <p style="font-size:13px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.action)}</p>
+        <p style="font-size:11px;color:var(--tm);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.detail || '')}</p>
+      </div>
+      <p style="font-size:11px;color:var(--td);flex-shrink:0;white-space:nowrap">${ago(e.ts)}</p>`;
+    el.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════
+function renderProfile() {
+  const u = G.user;
+  if (!u) return;
+
+  const av = document.getElementById('prof-av');
+  av.style.cssText = 'width:66px;height:66px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;background:rgba(255,255,255,.9);border:1.5px solid rgba(124,58,237,.25);flex-shrink:0;box-shadow:var(--sh0);overflow:hidden';
+  av.textContent = u.em || '👤';
+
+  document.getElementById('prof-name').textContent = u.nom;
+
+  const pp = document.getElementById('prof-phone');
+  if (u.phone) { pp.textContent = '📱 ' + u.phone; pp.style.display = 'block'; }
+  else pp.style.display = 'none';
+
+  const pr = document.getElementById('prof-role');
+  pr.textContent = u.role === 'Admin' ? '👑 Admin' : u.role === 'User' ? '🚕 Chauffeur' : '👤 Invité';
+  pr.className = 'bdg ' + (u.role === 'Admin' ? 'bdg-adm' : u.role === 'User' ? 'bdg-fr' : 'bdg-in');
+
+  const st = getStats(u.id);
+  document.getElementById('st-inc').textContent = st.i;
+  document.getElementById('st-con').textContent = st.c;
+  document.getElementById('st-pro').textContent = st.p;
+
+  const ss = document.getElementById('sub-sect');
+  if (u.role === 'User') {
+    ss.style.display = 'block';
+
+    const sub = getSub(u.id);
+    const ok = sub && sub.st === 'Validée';
+    const ds = u.dd ? (Date.now() - new Date(u.dd)) / 864e5 : 0;
+    const dl = Math.max(0, Math.ceil(CONFIG.FREE_DAYS - ds));
+
+    const pb = document.getElementById('prof-sub');
+    pb.style.display = 'inline-flex';
+
+    if (ok) {
+      document.getElementById('sub-stat').textContent = '✅ Validée';
+      document.getElementById('sub-stat').className = 'bdg bdg-ok';
+      document.getElementById('sub-days-row').style.display = 'none';
+      document.getElementById('contact-btn').style.display = 'none';
+      document.getElementById('sub-ok-msg').style.display = 'block';
+      pb.textContent = '✅ Actif';
+      pb.className = 'bdg bdg-ok';
+    } else if (ds > CONFIG.FREE_DAYS) {
+      document.getElementById('sub-stat').textContent = '❌ Expiré';
+      document.getElementById('sub-stat').className = 'bdg bdg-ex';
+      document.getElementById('sub-days-val').textContent = '0 jour';
+      document.getElementById('sub-days-row').style.display = 'flex';
+      document.getElementById('contact-btn').style.display = 'block';
+      document.getElementById('sub-ok-msg').style.display = 'none';
+      pb.textContent = '🔒 Expiré';
+      pb.className = 'bdg bdg-ex';
+    } else {
+      document.getElementById('sub-stat').textContent = '🆓 Essai gratuit';
+      document.getElementById('sub-stat').className = 'bdg bdg-fr';
+      document.getElementById('sub-days-val').textContent = dl + ' jour' + (dl > 1 ? 's' : '');
+      document.getElementById('sub-days-row').style.display = 'flex';
+      document.getElementById('contact-btn').style.display = dl <= 5 ? 'block' : 'none';
+      document.getElementById('sub-ok-msg').style.display = 'none';
+      pb.textContent = `⏳ ${dl}j`;
+      pb.className = 'bdg bdg-fr';
+    }
+  } else {
+    ss.style.display = 'none';
+    document.getElementById('prof-sub').style.display = 'none';
+  }
+}
+
+// ════════════════════════════════════════════
+// LEGEND
+// ═══════════════════════════════════════════
+function buildLegend() {
+  const el = document.getElementById('legend-items');
+  if (!el) return;
+  el.innerHTML = '';
+
+  Object.values(INC_CATS).slice(0, 5).forEach(t => {
+    const d = document.createElement('div');
+    d.style.cssText = 'display:flex;align-items:center;gap:7px;margin-bottom:5px';
+    d.innerHTML = `<div style="width:9px;height:9px;border-radius:50%;background:${SEV_CL[t.sv]};flex-shrink:0"></div><span style="font-size:11px;color:var(--ts);font-weight:500">${t.em} ${t.lb}</span>`;
+    el.appendChild(d);
+  });
+
+  const more = document.createElement('p');
+  more.style.cssText = 'font-size:10px;color:var(--td);margin-top:5px;font-style:italic';
+  more.textContent = '+4 types';
+  el.appendChild(more);
+}
+
+// ════════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════
+function openChat() {
+  G.convId = null;
+  document.getElementById('panel-chat').classList.remove('off');
+  document.getElementById('chat-list').style.display = 'block';
+  document.getElementById('chat-thread').style.display = 'none';
+  document.getElementById('chat-validate-btn').style.display = 'none';
+
+  const u = G.user;
+  document.getElementById('chat-title').textContent = u?.role === 'Admin' ? 'Boîte de réception' : 'Mes messages';
+  document.getElementById('chat-sub').textContent = '';
+  document.getElementById('chat-back-btn').onclick = closeChat;
+
+  renderConvList();
+}
+
+function closeChat() {
+  document.getElementById('panel-chat').classList.add('off');
+  G.convId = null;
+  updateChatDot();
+}
+
+function chatGoBack() {
+  if (G.convId) {
+    G.convId = null;
+    document.getElementById('chat-list').style.display = 'block';
+    document.getElementById('chat-thread').style.display = 'none';
+    document.getElementById('chat-validate-btn').style.display = 'none';
+
+    const u = G.user;
+    document.getElementById('chat-title').textContent = u?.role === 'Admin' ? 'Boîte de réception' : 'Mes messages';
+    document.getElementById('chat-sub').textContent = '';
+    document.getElementById('chat-back-btn').onclick = closeChat;
+
+    renderConvList();
+  } else closeChat();
+}
+
+function openContactAdmin() {
+  const u = G.user;
+  if (!u || u.role === 'Invité') { toast('Connexion requise', 'warning'); return; }
+
+  const id = ensureSubConv(u.id, u.nom);
+  openChat();
+  setTimeout(() => openThread(id), 120);
+}
+
+function ensureSubConv(userId, name) {
+  const cs = getConvs();
+  let c = cs.find(x => x.uid === userId && x.sub);
+
+  if (!c) {
+    c = { id: 'c_' + uid(), uid: userId, title: 'Souscription — ' + name, ts: new Date().toISOString(), st: 'active', sub: true, unreadAdmin: 0, unreadUser: 0 };
+    DB.setConv(c);
+    G.cache.conversations[c.id] = c;
+  }
+
+  return c.id;
+}
+
+function renderConvList() {
+  const el = document.getElementById('chat-list');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const u = G.user;
+  if (!u) return;
+
+  let cs = getConvs();
+  if (u.role !== 'Admin') cs = cs.filter(c => c.uid === u.id);
+
+  if (!cs.length) {
+    el.innerHTML = `<div style="text-align:center;padding:56px 16px">
+      <div style="width:64px;height:64px;border-radius:20px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;border:1.5px solid var(--bd)">💬</div>
+      <p style="color:var(--ts);font-size:14px;font-weight:600">Aucune conversation</p>
+      ${u.role === 'User' ? `<button onclick="openContactAdmin()" class="btn" style="max-width:220px;margin:16px auto 0">Contacter l'Admin</button>` : ''}
+    </div>`;
+    return;
+  }
+
+  cs.sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  const users = getUsers();
+
+  cs.forEach(c => {
+    const msgs = getMsgs(c.id);
+    const last = msgs[msgs.length - 1];
+    const owner = users.find(x => x.id === c.uid);
+
+    const btn = document.createElement('button');
+    btn.className = 'card';
+    btn.style.cssText = 'width:100%;display:flex;align-items:center;gap:12px;padding:14px;text-align:left;cursor:pointer;transition:box-shadow .2s;margin-bottom:8px';
+    btn.onmouseenter = () => btn.style.boxShadow = 'var(--sh1)';
+    btn.onmouseleave = () => btn.style.boxShadow = 'var(--sh0)';
+
+    const unreadCount = (u.role === 'Admin') ? (c.unreadAdmin || 0) : (c.unreadUser || 0);
+
+    btn.innerHTML = `<div style="width:46px;height:46px;flex-shrink:0;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--s2);border:1.5px solid var(--bd)">${owner ? owner.em || '👤' : '👤'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px">
+          <p style="font-size:14px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</p>
+          ${unreadCount > 0 ? `<span style="background:var(--p);color:white;font-size:10px;font-weight:700;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${unreadCount}</span>` : ''}
+        </div>
+        <p style="font-size:12px;color:var(--tm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${last ? esc(last.txt) : 'Démarrer la conversation'}</p>
+        <p style="font-size:11px;color:var(--td);margin-top:2px">${ago(last ? last.ts : c.ts)}</p>
+      </div>`;
+
+    btn.onclick = () => openThread(c.id);
+    el.appendChild(btn);
+  });
+
+  if (u.role === 'User' && !cs.some(c => c.sub)) {
+    const b = document.createElement('button');
+    b.className = 'btn-o';
+    b.style.marginTop = '8px';
+    b.innerHTML = '💬 Contacter l\'Admin';
+    b.onclick = openContactAdmin;
+    el.appendChild(b);
+  }
+}
+
+function openThread(convId) {
+  G.convId = convId;
+  const c = getConvs().find(x => x.id === convId);
+  if (!c) return;
+
+  const u = G.user;
+
+  if (u) {
+    const f = u.role === 'Admin' ? 'unreadAdmin' : 'unreadUser';
+    DB.updConv(convId, { [f]: 0 });
+    if (G.cache.conversations[convId]) G.cache.conversations[convId][f] = 0;
+  }
+
+  document.getElementById('chat-title').textContent = c.title;
+  document.getElementById('chat-sub').textContent = '';
+  document.getElementById('chat-back-btn').onclick = chatGoBack;
+
+  const vb = document.getElementById('chat-validate-btn');
+  const showV = u?.role === 'Admin' && c.sub;
+  vb.style.display = showV ? 'block' : 'none';
+
+  if (showV) {
+    const sub = getSub(c.uid);
+    const ok = sub && sub.st === 'Validée';
+    const b = vb.querySelector('button');
+    if (b) { b.textContent = ok ? '✅ Déjà validé' : '✅ Valider souscription'; b.disabled = ok; }
+  }
+
+  document.getElementById('chat-list').style.display = 'none';
+  const thr = document.getElementById('chat-thread');
+  thr.style.display = 'flex';
+  thr.style.flexDirection = 'column';
+  thr.style.overflow = 'hidden';
+  thr.style.flex = '1';
+
+  listenToConvMessages(convId);
+  renderMsgs(convId);
+}
+
+function renderMsgs(convId) {
+  const el = document.getElementById('chat-msgs');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const msgs = getMsgs(convId);
+  const u = G.user;
+
+  if (!msgs.length) {
+    el.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px">
+      <div style="font-size:44px;margin-bottom:12px">👋</div>
+      <p style="color:var(--ts);font-size:14px;font-weight:600">Démarrez la conversation</p>
+      <p style="font-size:12px;color:var(--td);margin-top:5px">L'Admin vous répondra dès que possible</p>
+    </div>`;
+    return;
+  }
+
+  msgs.forEach(m => {
+    const isMe = u && m.sid === u.id;
+    const isAdm = m.sid === 'admin_001';
+    const name = isAdm ? '👑 Admin' : isMe ? u.nom : 'Utilisateur';
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;' + (isMe ? 'justify-content:flex-end' : 'justify-content:flex-start');
+
+    wrap.innerHTML = `<div style="max-width:78%">
+      ${!isMe ? `<p style="font-size:11px;font-weight:700;color:var(--p);margin-bottom:4px;margin-left:4px">${esc(name)}</p>` : ''}
+      <div class="${isMe ? 'msg-u' : 'msg-a'}" style="padding:10px 14px">
+        <p style="font-size:13px;line-height:1.55;color:${isMe ? 'white' : 'var(--tx)'};word-break:break-word">${esc(m.txt)}</p>
+      </div>
+      <p style="font-size:10px;color:var(--td);margin-top:3px;${isMe ? 'text-align:right;margin-right:4px' : 'margin-left:4px'}">${ftime(m.ts)}</p>
+    </div>`;
+
+    el.appendChild(wrap);
+  });
+
+  setTimeout(() => el.scrollTop = el.scrollHeight, 40);
+}
+
+function sendMsg() {
+  const inp = document.getElementById('chat-inp');
+  const txt = (inp.value || '').trim();
+  if (!txt || !G.convId) return;
+
+  const u = G.user;
+  const m = { id: 'm_' + uid(), cid: G.convId, sid: u ? u.id : 'anon', txt, ts: new Date().toISOString() };
+
+  inp.value = '';
+  DB.pushMsg(m);
+
+  const c = getConvs().find(x => x.id === G.convId);
+  if (c) {
+    const field = u?.role === 'Admin' ? 'unreadUser' : 'unreadAdmin';
+    DB.updConv(G.convId, { ts: m.ts, [field]: (c[field] || 0) + 1 });
+  }
+}
+
+function adminValidateSub() {
+  const u = G.user;
+  if (!u || u.role !== 'Admin' || !G.convId) return;
+
+  const c = getConvs().find(x => x.id === G.convId);
+  if (!c) return;
+
+  DB.setSub('s_' + uid(), { uid: c.uid, ts: new Date().toISOString(), st: 'Validée', by_admin: u.id });
+
+  const vm = { id: 'm_' + uid(), cid: G.convId, sid: 'admin_001', txt: '✅ Votre souscription a été validée ! Toutes les fonctionnalités M-Radar sont disponibles. Bienvenue ! 🎉', ts: new Date().toISOString() };
+  DB.pushMsg(vm);
+
+  DB.updConv(G.convId, { ts: vm.ts, unreadUser: (c.unreadUser || 0) + 1 });
+
+  const b = document.getElementById('chat-validate-btn').querySelector('button');
+  if (b) { b.textContent = '✅ Déjà validé'; b.disabled = true; }
+
+  toast('✅ Souscription validée ! Notification envoyée.', 'success');
+}
+
+function updateChatDot() {
+  const u = G.user;
+  if (!u) return;
+
+  let n = 0;
+  if (u.role === 'Admin') getConvs().forEach(c => n += (c.unreadAdmin || 0));
+  else getConvs().filter(c => c.uid === u.id).forEach(c => n += (c.unreadUser || 0));
+
+  document.getElementById('chat-dot').style.display = n > 0 ? 'block' : 'none';
+}
+
+// ════════════════════════════════════════════
+// ADMIN PANEL
+// ═══════════════════════════════════════════
+let currentAdminTab = 1;
+let _connFilter = 'all';
+let _userFilter = 'all';
+
+function openAdmin() {
+  document.getElementById('panel-admin').classList.remove('off');
+  switchAdminTab(1);
+  updateAdminStats();
+}
+
+function closeAdmin() { document.getElementById('panel-admin').classList.add('off'); }
+
+function switchAdminTab(n) {
+  currentAdminTab = n;
+
+  [1, 2, 3, 4].forEach(i => {
+    const t = document.getElementById('admin-tab-' + i);
+    const b = document.getElementById('atab-' + i);
+    if (t) t.style.display = i === n ? 'block' : 'none';
+    if (b) { b.style.color = i === n ? 'var(--p)' : 'var(--td)'; b.style.borderBottomColor = i === n ? 'var(--p)' : 'transparent'; }
+  });
+
+  if (n === 1) { updateAdminStats(); renderAdminDashboard(); }
+  if (n === 2) renderConnHistory();
+  if (n === 3) renderAdminUsers();
+  if (n === 4) renderAdminSignals();
+}
+
+function updateAdminStats() {
+  const users = getUsers().filter(u => u.role !== 'Admin' && u.role !== 'Invité');
+  const subs = users.filter(u => { const s = getSub(u.id); return s && s.st === 'Validée'; }).length;
+
+  const pend = getConvs().filter(c => { const s = getSub(c.uid); return c.sub && (!s || s.st !== 'Validée'); }).length;
+  const props = getProps().filter(p => p.st === 'active').length;
+  const rev = subs * CONFIG.MONTHLY_PRICE;
+  const revStr = rev >= 1000000 ? (rev / 1000000).toFixed(1) + 'M' : rev >= 1000 ? Math.round(rev / 1000) + 'k' : '0';
+
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+  set('a-stat-u', users.length);
+  set('a-stat-sub', subs);
+  set('a-stat-p', pend);
+  set('a-stat-i', getIncs().filter(i => new Date(i.exp) > new Date()).length);
+  set('a-stat-sig', props);
+  set('a-stat-rev', revStr);
+  set('a-pend', pend);
+
+  const ut = document.getElementById('usr-total');
+  if (ut) ut.textContent = users.length;
+}
+
+function renderAdminDashboard() { renderAdminConvs(); renderAdminIncs(); }
+
+function renderAdminConvs() {
+  const el = document.getElementById('a-convs');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const cs = getConvs().filter(c => c.sub).sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  const users = getUsers();
+
+  if (!cs.length) { el.innerHTML = '<p style="font-size:12px;text-align:center;padding:14px;color:var(--td)">Aucune demande de souscription</p>'; return; }
+
+  cs.forEach(c => {
+    const owner = users.find(u => u.id === c.uid);
+    const sub = getSub(c.uid);
+    const ok = sub && sub.st === 'Validée';
+    const unread = c.unreadAdmin || 0;
+
+    const btn = document.createElement('button');
+    btn.className = 'adm-tile';
+    btn.style.cssText = 'width:100%;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;margin-bottom:8px';
+
+    btn.innerHTML = `<div style="font-size:20px;flex-shrink:0">${owner ? owner.em || '👤' : '👤'}</div>
+      <div style="flex:1;min-width:0">
+        <p style="font-size:13px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</p>
+        <p style="font-size:11px;color:var(--tm)">${ago(c.ts)}</p>
+      </div>
+      ${unread > 0 ? `<span style="background:var(--p);color:white;font-size:10px;font-weight:700;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${unread}</span>` : ''}
+      <span class="bdg ${ok ? 'bdg-ok' : 'bdg-wt'}" style="flex-shrink:0">${ok ? '✅ Validé' : '⏳ Attente'}</span>`;
+
+    btn.onclick = () => { closeAdmin(); openChat(); setTimeout(() => openThread(c.id), 200); };
+    el.appendChild(btn);
+  });
+}
+
+function renderAdminIncs() {
+  const el = document.getElementById('a-incs');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const incs = getIncs().filter(i => new Date(i.exp) > new Date());
+
+  if (!incs.length) { el.innerHTML = '<p style="font-size:12px;text-align:center;padding:14px;color:var(--td)">Aucun incident actif</p>'; return; }
+
+  incs.slice(0, 15).forEach(inc => {
+    const t = INC_CATS[inc.type] || INC_CATS.autre;
+    const cl = SEV_CL[inc.sv] || '#64748B';
+
+    const d = document.createElement('div');
+    d.className = 'adm-tile';
+    d.style.marginBottom = '8px';
+
+    d.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:11px;background:${cl}18;border:1.5px solid ${cl}44;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">${t.em}</div>
+      <div style="flex:1;min-width:0">
+        <p style="font-size:13px;font-weight:600;color:var(--tx)">${t.lb}</p>
+        <p style="font-size:11px;color:var(--tm)">${countdown(inc.exp)} · ${inc.conf} confirm. · ${esc(inc.byName)}</p>
+      </div>
+      <button onclick="delInc('${inc.id}')" class="btn-r" style="padding:6px 10px;font-size:11px;flex-shrink:0">🗑️</button>
+    </div>`;
+
+    el.appendChild(d);
+  });
+}
+
+function renderConnHistory() {
+  const el = document.getElementById('a-conn-list');
+  if (!el) return;
+  el.innerHTML = '';
+
+  let hist = getConnHist();
+  if (_connFilter !== 'all') hist = hist.filter(h => h.role === _connFilter);
+
+  const cc = document.getElementById('conn-count');
+  if (cc) cc.textContent = hist.length;
+
+  if (!hist.length) { el.innerHTML = '<p style="font-size:12px;text-align:center;padding:20px;color:var(--td)">Aucune connexion</p>'; return; }
+
+  hist.forEach(h => {
+    const provBg = { phone: 'rgba(37,99,235,.08)', guest: 'rgba(100,116,139,.08)' };
+    const provCl = { phone: '#1E40AF', guest: '#475569' };
+    const provLabel = { phone: '📱 Tel', guest: '👤 Invité' };
+    const roleEm = { Admin: '👑', User: '🚕', Invité: '👤' };
+
+    const d = document.createElement('div');
+    d.className = 'adm-tile';
+    d.style.marginBottom = '8px';
+
+    d.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
+      <div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--s2);border:1.5px solid var(--bd);flex-shrink:0">${roleEm[h.role] || '👤'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+          <p style="font-size:13px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.name)}</p>
+          <span style="background:${provBg[h.provider] || 'transparent'};color:${provCl[h.provider] || 'var(--ts)'};font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap;flex-shrink:0">${provLabel[h.provider] || h.provider}</span>
+        </div>
+        ${h.phone ? `<p style="font-size:11px;color:var(--tm)">📱 ${esc(h.phone)}</p>` : ''}
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <p style="font-size:11px;color:var(--td);white-space:nowrap">${ago(h.ts)}</p>
+        <p style="font-size:10px;color:var(--td);margin-top:2px">${h.role || '—'}</p>
+      </div>
+    </div>`;
+
+    el.appendChild(d);
+  });
+}
+
+function renderAdminUsers() {
+  const el = document.getElementById('a-users');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const query = (document.getElementById('usr-search') || {}).value || '';
+  let users = getUsers().filter(u => u.role !== 'Admin');
+
+  if (query.trim()) { const q = query.toLowerCase(); users = users.filter(u => (u.nom || '').toLowerCase().includes(q) || (u.phone || '').includes(q)); }
+
+  if (_userFilter === 'actif') users = users.filter(u => { const s = getSub(u.id); return s && s.st === 'Validée'; });
+  else if (_userFilter === 'trial') users = users.filter(u => { const s = getSub(u.id); if (s && s.st === 'Validée') return false; const ds = u.dd ? (Date.now() - new Date(u.dd)) / 864e5 : 0; return ds <= CONFIG.FREE_DAYS; });
+  else if (_userFilter === 'expired') users = users.filter(u => { const s = getSub(u.id); if (s && s.st === 'Validée') return false; const ds = u.dd ? (Date.now() - new Date(u.dd)) / 864e5 : 0; return ds > CONFIG.FREE_DAYS; });
+
+  if (!users.length) { el.innerHTML = '<p style="font-size:12px;color:var(--td);text-align:center;padding:22px">Aucun utilisateur trouvé</p>'; return; }
+
+  users.forEach(u => {
+    const sub = getSub(u.id);
+    const ok = sub && sub.st === 'Validée';
+    const ds = u.dd ? (Date.now() - new Date(u.dd)) / 864e5 : 0;
+    const exp = u.dd && ds > CONFIG.FREE_DAYS && !ok;
+
+    let bc = 'bdg-fr', bt = '🆓 Essai';
+    if (ok) { bc = 'bdg-ok'; bt = '✅ Actif'; }
+    else if (exp) { bc = 'bdg-ex'; bt = '🔒 Expiré'; }
+
+    const daysLeft = ok ? 'Souscription active' : Math.max(0, Math.ceil(CONFIG.FREE_DAYS - ds)) + 'j restant';
+    const presData = G.cache.presence[u.id];
+    const isOnline = presData && (Date.now() - presData.ts) < CONFIG.PRESENCE_TTL;
+
+    const d = document.createElement('div');
+    d.className = 'adm-tile';
+    d.style.marginBottom = '8px';
+
+    d.innerHTML = `<div style="display:flex;align-items:start;gap:10px">
+      <div style="position:relative;font-size:18px;flex-shrink:0;padding-top:2px">
+        ${u.em || '👤'}
+        ${isOnline ? '<span style="position:absolute;bottom:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#059669;border:1.5px solid white"></span>' : ''}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:2px;flex-wrap:wrap">
+          <p style="font-size:13px;font-weight:600;color:var(--tx)">${esc(u.nom)}</p>
+          <span class="bdg ${bc}" style="font-size:10px">${bt}</span>
+          ${isOnline ? '<span style="font-size:10px;color:#059669;font-weight:600">● En ligne</span>' : ''}
+        </div>
+        <p style="font-size:11px;color:var(--tm)">📱 ${esc(u.phone || '—')} · 🔑 ${esc(u.pw || '—')}</p>
+        <p style="font-size:10px;color:var(--td);margin-top:2px">${daysLeft}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+        ${!ok && u.role === 'User' ? `<button onclick="adminQuickValidate('${u.id}','${esc(u.nom)}')" style="font-size:10px;padding:5px 9px;border-radius:8px;background:rgba(5,150,105,.1);color:#065F46;border:1.5px solid rgba(5,150,105,.3);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;white-space:nowrap">✅ Valider</button>` : ''}
+        <button onclick="adminDeleteUser('${u.id}')" style="font-size:10px;padding:5px 9px;border-radius:8px;background:var(--er2);color:#991B1B;border:1.5px solid rgba(220,38,38,.2);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;white-space:nowrap">🗑️</button>
+      </div>
+    </div>`;
+
+    el.appendChild(d);
+  });
+}
+
+function adminQuickValidate(userId, userName) {
+  DB.setSub('s_' + uid(), { uid: userId, ts: new Date().toISOString(), st: 'Validée', by_admin: 'admin_001' });
+
+  const cid = ensureSubConv(userId, userName);
+  const vm = { id: 'm_' + uid(), cid, sid: 'admin_001', txt: '✅ Votre souscription a été validée ! Toutes les fonctionnalités M-Radar sont disponibles. Bienvenue ! 🎉', ts: new Date().toISOString() };
+  DB.pushMsg(vm);
+
+  const c = getConvs().find(x => x.id === cid);
+  if (c) DB.updConv(cid, { ts: vm.ts, unreadUser: (c.unreadUser || 0) + 1 });
+
+  toast(`✅ ${userName} notifié en temps réel`, 'success');
+}
+
+function adminDeleteUser(userId) {
+  showConfirm('🗑️', 'Supprimer', 'Supprimer cet utilisateur ?', 'Supprimer', () => {
+    DB.delUser(userId);
+    DB.delPresence(userId);
+    toast('Utilisateur supprimé', 'info');
+  });
+}
+
+function renderAdminSignals() {
+  const el = document.getElementById('a-signals-list');
+  if (!el) return;
+  el.innerHTML = '';
+
+  const props = getProps().sort((a, b) => new Date(b.ts) - new Date(a.ts));
+
+  const sc = document.getElementById('a-sig-count');
+  if (sc) sc.textContent = props.filter(p => p.st === 'active').length;
+
+  if (!props.length) { el.innerHTML = '<p style="font-size:12px;text-align:center;padding:18px;color:var(--td)">Aucun signal</p>'; return; }
+
+  props.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'adm-tile';
+    d.style.marginBottom = '8px';
+
+    const stCl = p.st === 'active' ? 'bdg-ok' : p.st === 'intercepté' ? 'bdg-fr' : 'bdg-in';
+    const stLb = p.st === 'active' ? '🟢 Actif' : p.st === 'intercepté' ? '🤝 Intercepté' : 'Inactif';
+
+    d.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:11px;background:rgba(124,58,237,.08);border:1.5px solid rgba(124,58,237,.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">📡</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">
+          <p style="font-size:13px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.dest)}</p>
+          <span class="bdg ${stCl}" style="font-size:10px;flex-shrink:0">${stLb}</span>
+        </div>
+        <p style="font-size:11px;color:var(--tm)">${p.amt.toLocaleString()} XAF · ${esc(p.byName)} · ${ago(p.ts)}</p>
+      </div>
+      ${p.st === 'active' ? `<button onclick="DB.delProp('${p.id}');toast('Signal supprimé','info');" style="font-size:11px;padding:6px 10px;border-radius:8px;background:var(--er2);color:#991B1B;border:1.5px solid rgba(220,38,38,.2);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;flex-shrink:0">🗑️</button>` : ''}
+    </div>`;
+
+    el.appendChild(d);
+  });
+}
+
+function adminBroadcastProp() {
+  const destEl = document.getElementById('adm-bcast-dest');
+  const amtEl = document.getElementById('adm-bcast-amt');
+
+  const dest = (destEl?.value || '').trim();
+  const amt = amtEl ? parseInt(amtEl.value) || 0 : 0;
+
+  if (!dest) { toast('Indiquez une destination', 'warning'); if (currentAdminTab !== 4) switchAdminTab(4); return; }
+  if (amt < 100) { toast('Montant minimum : 100 XAF', 'warning'); return; }
+
+  const pos = G.map ? G.map.getCenter() : { lat: CONFIG.MAP_CENTER[0], lng: CONFIG.MAP_CENTER[1] };
+
+  const p = {
+    id: 'p_' + uid(),
+    byId: 'admin_001',
+    byName: 'Admin M-Radar',
+    amt,
+    dest,
+    pos: { lat: pos.lat, lng: pos.lng },
+    r: 5,
+    ts: new Date().toISOString(),
+    st: 'active',
+    fromAdmin: true
+  };
+
+  DB.setProp(p);
+
+  if (destEl) destEl.value = '';
+  if (amtEl) amtEl.value = '';
+
+  toast('📡 Signal diffusé à tous les chauffeurs en temps réel', 'success');
+}
+
+function setConnFilter(f) {
+  _connFilter = f;
+
+  ['all', 'User', 'Invité'].forEach(k => {
+    const id = 'cf-' + (k === 'all' ? 'all' : k === 'User' ? 'user' : 'guest');
+    const btn = document.getElementById(id);
+    if (!btn) return;
+
+    const on = f === k;
+    btn.style.background = on ? 'var(--p)' : 'var(--s2)';
+    btn.style.color = on ? 'white' : 'var(--ts)';
+    btn.style.border = on ? 'none' : '1.5px solid var(--bd)';
+  });
+
+  renderConnHistory();
+}
+
+function setUserFilter(f) {
+  _userFilter = f;
+
+  ['all', 'actif', 'trial', 'expired'].forEach(k => {
+    const btn = document.getElementById('uf-' + k);
+    if (!btn) return;
+
+    const on = f === k;
+    btn.style.background = on ? 'var(--p)' : 'var(--s2)';
+    btn.style.color = on ? 'white' : 'var(--ts)';
+    btn.style.border = on ? 'none' : '1.5px solid var(--bd)';
+  });
+
+  renderAdminUsers();
+}
+
+// ════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════
+function toggleNotifications() {
+  if (!('Notification' in window)) { toast('Notifications non supportées', 'error'); return; }
+
+  if (G.notifEnabled) {
+    G.notifEnabled = false;
+    document.getElementById('notif-icon').style.stroke = 'var(--tm)';
+    document.getElementById('notif-dot').style.display = 'none';
+    toast('🔕 Notifications désactivées', 'info');
+  } else {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') {
+        G.notifEnabled = true;
+        document.getElementById('notif-icon').style.stroke = 'var(--p)';
+        toast('🔔 Notifications activées !', 'success');
+      } else {
+        toast('Permission refusée', 'warning');
+      }
+    });
+  }
+}
+
+// ════════════════════════════════════════════
+// WHATSAPP
+// ═══════════════════════════════════════════
+function openWhatsApp() {
+  document.getElementById('m-whatsapp').classList.remove('off');
+}
+
+function closeWhatsApp() {
+  document.getElementById('m-whatsapp').classList.add('off');
+}
+
+// ════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  splash();
+});
+</script>
+</body>
+</html>
+
+// ════════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Start splash
+  splash();
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+
+    if (!document.getElementById('m-admin-access').classList.contains('off')) closeAdminAccess();
+    else if (!document.getElementById('m-prop-notif').classList.contains('off')) dismissPropNotif();
+    else if (!document.getElementById('panel-chat').classList.contains('off')) closeChat();
+    else if (!document.getElementById('panel-admin').classList.contains('off')) closeAdmin();
+    else if (!document.getElementById('m-inc').classList.contains('off')) closeModalInc();
+    else if (!document.getElementById('m-prop').classList.contains('off')) closeModalProp();
+    else if (!document.getElementById('m-sub').classList.contains('off')) closeModalSub();
+    else if (!document.getElementById('m-confirm').classList.contains('off')) closeConfirm();
+    else if (G.placing) cancelPlace();
+  });
+
+  // Swipe gestures
+  let touchX = 0;
+  document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx > 70) {
+      if (!document.getElementById('panel-chat').classList.contains('off') && G.convId === null) closeChat();
+      else if (!document.getElementById('panel-admin').classList.contains('off')) closeAdmin();
+    }
+  }, { passive: true });
+});
+
+// ════════════════════════════════════════════
+// PROPOSITION NOTIFICATIONS
+// ═══════════════════════════════════════════
+let _pnPropId = null;
+let _pnBarTimer = null;
+const _seenProps = new Set(ss.get('_sp', []));
+
+function saveSeenProps() { try { ss.set('_sp', [..._seenProps]); } catch {} }
+
+function showPropNotif(prop) {
+  if (!prop || _seenProps.has(prop.id)) return;
+
+  _pnPropId = prop.id;
+  _seenProps.add(prop.id);
+  saveSeenProps();
+
+  document.getElementById('pn-title').textContent = '📍 ' + prop.dest;
+  document.getElementById('pn-amt').textContent = prop.amt.toLocaleString();
+  document.getElementById('pn-radius').textContent = prop.r || 3;
+  document.getElementById('pn-name').textContent = prop.byName || 'Passager';
+  document.getElementById('pn-time').textContent = ago(prop.ts);
+
+  function refreshBar() {
+    const elapsed = Date.now() - new Date(prop.ts);
+    const pctVal = Math.max(0, 100 - elapsed / CONFIG.PROP_LIFE * 100);
+    const bar = document.getElementById('pn-bar');
+    if (bar) bar.style.width = pctVal + '%';
+
+    const rem = Math.max(0, Math.round((CONFIG.PROP_LIFE - elapsed) / 60000));
+    const cd = document.getElementById('pn-countdown');
+    if (cd) cd.textContent = rem + ' min restant';
+
+    if (pctVal > 0) _pnBarTimer = setTimeout(refreshBar, 15000);
+  }
+
+  if (_pnBarTimer) clearTimeout(_pnBarTimer);
+  refreshBar();
+
+  document.getElementById('m-prop-notif').classList.remove('off');
+}
+
+function dismissPropNotif() {
+  document.getElementById('m-prop-notif').classList.add('off');
+  if (_pnBarTimer) { clearTimeout(_pnBarTimer); _pnBarTimer = null; }
+  _pnPropId = null;
+}
+
+function interceptFromNotif() {
+  if (!_pnPropId) return;
+  interceptProp(_pnPropId);
+  dismissPropNotif();
+}
+
+// ════════════════════════════════════════════
+// EXPOSE GLOBAL FUNCTIONS
+// ═══════════════════════════════════════════
+window.switchAuthTab = switchAuthTab;
+window.doLogin = doLogin;
+window.doRegister = doRegister;
+window.doGuestLogin = doGuestLogin;
+window.doLogout = doLogout;
+window.handleLogoTap = handleLogoTap;
+window.closeAdminAccess = closeAdminAccess;
+window.tryAdminAccess = tryAdminAccess;
+window.goTab = goTab;
+window.obNext = obNext;
+window.finishOnboarding = finishOnboarding;
+window.toggleNotifications = toggleNotifications;
+window.toggleUserTracking = toggleUserTracking;
+window.startPlace = startPlace;
+window.confirmPlace = confirmPlace;
+window.cancelPlace = cancelPlace;
+window.closeModalInc = closeModalInc;
+window.pickType = pickType;
+window.pickSev = pickSev;
+window.submitInc = submitInc;
+window.confInc = confInc;
+window.delInc = delInc;
+window.openModalProp = openModalProp;
+window.closeModalProp = closeModalProp;
+window.submitProp = submitProp;
+window.interceptProp = interceptProp;
+window.openChat = openChat;
+window.closeChat = closeChat;
+window.chatGoBack = chatGoBack;
+window.openContactAdmin = openContactAdmin;
+window.sendMsg = sendMsg;
+window.adminValidateSub = adminValidateSub;
+window.openAdmin = openAdmin;
+window.closeAdmin = closeAdmin;
+window.switchAdminTab = switchAdminTab;
+window.setConnFilter = setConnFilter;
+window.clearConnHist = () => showConfirm('🗑️', 'Effacer', 'Supprimer tout l\'historique ?', 'Effacer', async () => { try { await sb.from('connlog').delete().neq('id', ''); G.cache.connlog = []; renderConnHistory(); toast('Historique effacé', 'info'); } catch {} });
+window.setUserFilter = setUserFilter;
+window.renderAdminUsers = renderAdminUsers;
+window.adminQuickValidate = adminQuickValidate;
+window.adminDeleteUser = adminDeleteUser;
+window.adminBroadcastProp = adminBroadcastProp;
+window.clearAllIncidents = () => showConfirm('🗑️', 'Supprimer', 'Supprimer tous les incidents ?', 'Supprimer', async () => { const incs = getIncs().filter(i => new Date(i.exp) > new Date()); for (const inc of incs) await DB.delInc(inc.id); toast('Incidents supprimés', 'info'); });
+window.dismissPropNotif = dismissPropNotif;
+window.interceptFromNotif = interceptFromNotif;
+window.closeModalSub = closeModalSub;
+window.closeConfirm = closeConfirm;
+window.openWhatsApp = openWhatsApp;
+window.closeWhatsApp = closeWhatsApp;
+</script>
+</body>
+</html>
